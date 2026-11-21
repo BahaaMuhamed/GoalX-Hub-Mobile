@@ -1,6 +1,6 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { listBranches, type BranchOption } from '@/api/dashboard';
 import {
@@ -15,10 +15,10 @@ import {
 } from '@/api/directory';
 import { errorMessage } from '@/api/errors';
 import { AppTabBar } from '@/components/AppTabBar';
-import { Field, FilterInput, GhostButton, HScroll, ink, PinkButton, WhiteButton } from '@/components/DirectoryChrome';
+import { Field, ink, WhiteButton } from '@/components/DirectoryChrome';
 import { DropDown } from '@/components/DropDown';
-import { ScreenBack } from '@/components/ScreenBack';
 import { useLocale } from '@/i18n/LocaleContext';
+import { onColor } from '@/theme';
 import { useWorkspace } from '@/workspace/WorkspaceContext';
 
 const blank = {
@@ -44,9 +44,7 @@ export function PlayersScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [phone, setPhone] = useState('');
+  const [search, setSearch] = useState('');
   const [groupId, setGroupId] = useState('');
   const [status, setStatus] = useState('');
   const [formOpen, setFormOpen] = useState(false);
@@ -61,7 +59,10 @@ export function PlayersScreen() {
         hint: 'أضف لاعباً إلى الأكاديمية ثم عيّنه لفرع من قائمة المجموعات.',
         academy: 'الأكاديمية',
         branch: 'الفرع',
-        load: 'تحميل الفرع',
+        load: 'تحميل',
+        search: 'ابحث بالاسم أو الكود أو الهاتف',
+        roster: 'القائمة',
+        players: 'لاعبين',
         add: 'إضافة لاعب',
         refresh: 'تحديث',
         list: 'القائمة',
@@ -83,7 +84,10 @@ export function PlayersScreen() {
         hint: 'Add a player to the academy, then assign a branch from the group list.',
         academy: 'Academy',
         branch: 'Branch',
-        load: 'Load branch',
+        load: 'Load',
+        search: 'Search name, code or phone',
+        roster: 'ROSTER',
+        players: 'players',
         add: 'Add player',
         refresh: 'Refresh',
         list: 'Roster',
@@ -126,19 +130,19 @@ export function PlayersScreen() {
     }, [load, branchId]),
   );
 
-  const visible = useMemo(
-    () =>
-      players.filter((player) => {
-        if (name && !player.fullName.toLowerCase().includes(name.trim().toLowerCase())) return false;
-        if (code && !player.playerCode.toLowerCase().includes(code.trim().toLowerCase())) return false;
-        if (phone && !player.phone.includes(phone.trim())) return false;
-        if (groupId && player.groupId !== groupId) return false;
-        if (status === 'active' && !player.active) return false;
-        if (status === 'inactive' && player.active) return false;
-        return true;
-      }),
-    [players, name, code, phone, groupId, status],
-  );
+  const visible = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return players.filter((player) => {
+      if (query) {
+        const haystack = `${player.fullName} ${player.playerCode} ${player.phone}`.toLowerCase();
+        if (!haystack.includes(query)) return false;
+      }
+      if (groupId && player.groupId !== groupId) return false;
+      if (status === 'active' && !player.active) return false;
+      if (status === 'inactive' && player.active) return false;
+      return true;
+    });
+  }, [players, search, groupId, status]);
 
   function openAdd() {
     setEditing(null);
@@ -213,94 +217,103 @@ export function PlayersScreen() {
     }
   }
 
+  const accent = workspace.accent || ink.pink;
+  const accentInk = onColor(accent);
+  const squads = groups.filter((group) => !branchId || !group.branchId || group.branchId === branchId);
+
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <ScreenBack />
+        <View style={[styles.toolbar, rtl && styles.reverse]}>
+          <Pressable
+            accessibilityLabel={ar ? 'رجوع' : 'Back'}
+            style={styles.iconButton}
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.replace('/home');
+            }}
+          >
+            <Text style={styles.iconLabel}>{rtl ? '›' : '‹'}</Text>
+          </Pressable>
+          <Pressable accessibilityLabel={t.refresh} style={styles.iconButton} onPress={() => void load(branchId)}>
+            <Text style={styles.iconLabel}>↻</Text>
+          </Pressable>
+        </View>
         <Text style={[styles.crumb, rtl && styles.end]}>{workspace.brandName} / {t.title}</Text>
-        <View style={[styles.top, rtl && styles.reverse]}>
-          <View style={styles.titles}>
-            <Text style={[styles.title, rtl && styles.end]}>{t.title}</Text>
-            <Text style={[styles.hint, rtl && styles.end]}>{t.hint}</Text>
+        <Text style={[styles.title, rtl && styles.end]}>{t.title}</Text>
+        <Text style={[styles.hint, rtl && styles.end]}>{t.hint}</Text>
+        <View style={[styles.branchRow, rtl && styles.reverse]}>
+          <View style={styles.branchWrap}>
+            <DropDown
+              hideLabel
+              label={t.branch}
+              value={branchId}
+              placeholder={`${t.branch}: ${t.all}`}
+              options={branches.map((branch) => ({ id: branch.id, label: branch.name }))}
+              onChange={setBranchId}
+            />
           </View>
-          <View style={styles.actions}>
-            <PinkButton label={t.add} onPress={openAdd} />
-            <WhiteButton label={t.refresh} onPress={() => void load(branchId)} />
-          </View>
+          <Pressable style={styles.load} onPress={() => void load(branchId)}>
+            <Text style={styles.loadLabel}>{t.load}</Text>
+          </Pressable>
         </View>
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{t.academy}</Text>
-          <Text style={styles.cellWide}>{workspace.brandName}</Text>
-          <DropDown
-            label={t.branch}
-            value={branchId}
-            placeholder={t.all}
-            options={branches.map((branch) => ({ id: branch.id, label: branch.name }))}
-            onChange={setBranchId}
+        <View style={styles.search}>
+          <Text style={styles.searchIcon}>⌕</Text>
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t.search}
+            placeholderTextColor={ink.muted}
+            style={[styles.searchInput, rtl && styles.end]}
+            autoCorrect={false}
+            autoCapitalize="none"
           />
-          <PinkButton label={t.load} onPress={() => void load(branchId)} />
         </View>
-        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{t.list}</Text>
-          {loading ? <ActivityIndicator color={ink.pink} style={{ marginTop: 16 }} /> : null}
-          <HScroll>
-            <View>
-              <View style={styles.row}>
-                {t.cols.map((label) => (
-                  <Text key={label} style={styles.head}>{label}</Text>
-                ))}
-              </View>
-              <View style={styles.row}>
-                <FilterInput value={name} onChange={setName} placeholder={t.filter} />
-                <FilterInput value={code} onChange={setCode} placeholder={t.filter} />
-                <FilterInput value={phone} onChange={setPhone} placeholder={t.filter} />
-                <View style={styles.gap} />
-                <FilterInput value={groupId} onChange={setGroupId} placeholder={t.all} />
-                <View style={styles.gap} />
-                <FilterInput value={status} onChange={setStatus} placeholder={t.all} />
-                <View style={styles.gap} />
-                <Pressable onPress={() => { setName(''); setCode(''); setPhone(''); setGroupId(''); setStatus(''); }}>
-                  <Text style={styles.link}>{ar ? 'مسح' : 'Clear'}</Text>
-                </Pressable>
-              </View>
-              {!loading && !visible.length ? <Text style={styles.empty}>{t.empty}</Text> : null}
-              {visible.map((player) => (
-                <View key={player.id} style={styles.row}>
-                  <Text style={styles.cell}>{player.fullName || '—'}</Text>
-                  <Text style={styles.cell}>{player.playerCode || '—'}</Text>
-                  <Text style={styles.cell}>{player.phone || '—'}</Text>
-                  <Text style={styles.cell}>{player.contractStartDate || player.dateOfBirth || '—'}</Text>
-                  <Text style={styles.cell}>{player.groupName || '—'}</Text>
-                  <Text style={styles.cell}>{player.branchName || '—'}</Text>
-                  <Text style={[styles.cell, player.active ? styles.good : styles.bad]}>{player.active ? t.active : t.inactive}</Text>
-                  <Text style={[styles.cell, styles.good]}>{player.points}</Text>
-                  <View style={styles.rowActions}>
-                    <GhostButton label={t.share} onPress={() => void openTrainee(player)} />
-                    <GhostButton label={t.edit} onPress={() => openEdit(player)} />
-                  </View>
-                </View>
-              ))}
-            </View>
-          </HScroll>
-          <View style={styles.chips}>
-            <Pressable style={[styles.chip, !groupId && styles.chipOn]} onPress={() => setGroupId('')}>
-              <Text style={styles.chipText}>{t.all}</Text>
-            </Pressable>
-            {groups.map((group) => (
-              <Pressable key={group.id} style={[styles.chip, groupId === group.id && styles.chipOn]} onPress={() => setGroupId(group.id)}>
-                <Text style={styles.chipText}>{group.name}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          <Pressable
+            style={[styles.chip, !groupId && status !== 'active' && { backgroundColor: accent, borderColor: accent }]}
+            onPress={() => { setGroupId(''); setStatus(''); }}
+          >
+            <Text style={[styles.chipText, !groupId && status !== 'active' && { color: accentInk }]}>{t.all}</Text>
+          </Pressable>
+          {squads.map((group) => {
+            const on = groupId === group.id;
+            return (
+              <Pressable key={group.id} style={[styles.chip, on && { backgroundColor: accent, borderColor: accent }]} onPress={() => setGroupId(on ? '' : group.id)}>
+                <Text style={[styles.chipText, on && { color: accentInk }]}>{group.name}</Text>
               </Pressable>
-            ))}
-            <Pressable style={[styles.chip, status === 'active' && styles.chipOn]} onPress={() => setStatus(status === 'active' ? '' : 'active')}>
-              <Text style={styles.chipText}>{t.active}</Text>
-            </Pressable>
-            <Pressable style={[styles.chip, status === 'inactive' && styles.chipOn]} onPress={() => setStatus(status === 'inactive' ? '' : 'inactive')}>
-              <Text style={styles.chipText}>{t.inactive}</Text>
-            </Pressable>
-          </View>
+            );
+          })}
+          <Pressable
+            style={[styles.chip, status === 'active' && { backgroundColor: accent, borderColor: accent }]}
+            onPress={() => setStatus(status === 'active' ? '' : 'active')}
+          >
+            <Text style={[styles.chipText, status === 'active' && { color: accentInk }]}>{t.active}</Text>
+          </Pressable>
+        </ScrollView>
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        <View style={[styles.rosterHead, rtl && styles.reverse]}>
+          <Text style={styles.roster}>{t.roster}</Text>
+          <Text style={styles.count}>{visible.length} {t.players}</Text>
         </View>
+        {loading ? <ActivityIndicator color={accent} /> : null}
+        {!loading && !visible.length ? <Text style={styles.empty}>{t.empty}</Text> : null}
+        {visible.map((player, index) => (
+          <Pressable key={player.id} style={styles.player} onPress={() => openEdit(player)} onLongPress={() => void openTrainee(player)}>
+            <View style={[styles.avatar, { backgroundColor: AVATAR[index % AVATAR.length] }]}>
+              <Text style={styles.avatarText}>{initial(player.fullName)}</Text>
+            </View>
+            <View style={styles.playerCopy}>
+              <Text style={[styles.playerName, rtl && styles.end]} numberOfLines={1}>{player.fullName || '—'}</Text>
+              <Text style={[styles.playerPhone, rtl && styles.end]} numberOfLines={1}>{player.phone || '—'}</Text>
+            </View>
+            <Text style={styles.code}>{player.playerCode || '—'}</Text>
+          </Pressable>
+        ))}
       </ScrollView>
+      <Pressable style={[styles.fab, { backgroundColor: accent, shadowColor: accent }]} onPress={openAdd}>
+        <Text style={[styles.fabLabel, { color: accentInk }]}>+ {t.add}</Text>
+      </Pressable>
       <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
         <View style={styles.modal}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }}>
@@ -329,7 +342,9 @@ export function PlayersScreen() {
               ) : null}
             </View>
             <View style={styles.actions}>
-              <PinkButton label={t.save} onPress={() => void save()} disabled={busy} />
+              <Pressable style={[styles.save, { backgroundColor: accent }]} disabled={busy} onPress={() => void save()}>
+                <Text style={[styles.fabLabel, { color: accentInk }]}>{t.save}</Text>
+              </Pressable>
               <WhiteButton label={t.cancel} onPress={() => setFormOpen(false)} />
             </View>
           </ScrollView>
@@ -356,10 +371,41 @@ export function PlayersScreen() {
   );
 }
 
+const AVATAR = ['#1f8a4c', '#2f6fed', '#6d4aff', '#c45c26', '#0f766e'];
+
+function initial(name: string) {
+  const letter = name.trim().charAt(0);
+  return letter ? letter.toUpperCase() : '?';
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ink.bg },
-  content: { padding: 16, gap: 14, paddingBottom: 28 },
+  content: { padding: 16, gap: 12, paddingBottom: 120 },
+  toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1c2420', alignItems: 'center', justifyContent: 'center' },
+  iconLabel: { color: ink.text, fontSize: 22, fontWeight: '700', marginTop: -2 },
   crumb: { color: ink.muted, fontSize: 12, fontWeight: '700' },
+  branchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  branchWrap: { flex: 1 },
+  load: { minHeight: 46, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, borderColor: ink.line, backgroundColor: ink.card, alignItems: 'center', justifyContent: 'center' },
+  loadLabel: { color: ink.text, fontWeight: '800' },
+  search: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: ink.line, backgroundColor: ink.input, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchIcon: { color: ink.muted, fontSize: 16 },
+  searchInput: { flex: 1, color: ink.text, fontSize: 15, paddingVertical: 8 },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  rosterHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  roster: { color: ink.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
+  count: { color: ink.muted, fontSize: 13 },
+  player: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: ink.card, borderRadius: 16, borderWidth: 1, borderColor: ink.line, padding: 12 },
+  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: ink.white, fontSize: 18, fontWeight: '800' },
+  playerCopy: { flex: 1, gap: 2 },
+  playerName: { color: ink.white, fontSize: 16, fontWeight: '800' },
+  playerPhone: { color: ink.muted, fontSize: 13 },
+  code: { color: ink.muted, fontSize: 12, fontWeight: '700' },
+  fab: { position: 'absolute', right: 16, bottom: 78, minHeight: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  fabLabel: { fontSize: 15, fontWeight: '800' },
+  save: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   reverse: { flexDirection: 'row-reverse' },
   titles: { flex: 1, gap: 4 },

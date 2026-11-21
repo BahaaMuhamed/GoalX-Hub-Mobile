@@ -87,6 +87,11 @@ const CATALOG: { screen: AppScreen; show: (role: Role) => boolean }[] = [
   { screen: { path: 'training/methodologies', label: 'Methodologies', group: 'main' }, show: (role) => staffRoles.has(role) },
   { screen: { path: 'training/activity-types', label: 'Activity points', group: 'manage' }, show: (role) => role === 'SUPER_ADMIN' },
   { screen: { path: 'my-training', label: 'My training', group: 'main' }, show: (role) => role === 'PLAYER' },
+  { screen: { path: 'session-evaluation', label: 'Rate session', group: 'main' }, show: (role) => role === 'PLAYER' || role === 'FREE_PLAYER' },
+  {
+    screen: { path: 'evaluations', label: 'Evaluations', group: 'main' },
+    show: (role) => role === 'ADMIN' || role === 'ORGANIZATION_ADMIN' || role === 'SUPER_ADMIN',
+  },
   {
     screen: { path: 'scan-attendance', label: 'Scan attendance', group: 'main' },
     show: (role) => role === 'PLAYER' || role === 'COACH' || role === 'ADMINISTRATIVE',
@@ -128,7 +133,7 @@ export const GROUP_LABEL: Record<ScreenGroup, string> = {
   advertising: 'Advertising',
 };
 
-/** Flip to true to show the Advertising section in the mobile menu again. */
+/** Flip to true to show the Advertising management pages in the mobile menu again. */
 export const SHOW_ADVERTISING_MODULE = false;
 
 export function screensFor(role: Role, hidden: ReadonlySet<string>): AppScreen[] {
@@ -173,6 +178,10 @@ export function endpointFor(screen: string, organizationId: string, role: Role):
       return '/training-activity-types';
     case 'my-training':
       return '/training-sessions';
+    case 'session-evaluation':
+      return '/training-surveys/mine';
+    case 'evaluations':
+      return '/training-surveys';
     case 'ai-global':
       return '';
     case 'leaderboard':

@@ -10,6 +10,8 @@ import { PaymentMethodsScreen } from '@/screens/PaymentMethodsScreen';
 import { PlayersScreen } from '@/screens/PlayersScreen';
 import { ScanAttendanceScreen } from '@/screens/ScanAttendanceScreen';
 import { StaffAttendanceScreen } from '@/screens/StaffAttendanceScreen';
+import { EvaluationsScreen } from '@/screens/EvaluationsScreen';
+import { SessionEvaluationScreen } from '@/screens/SessionEvaluationScreen';
 import { TrainingScreen } from '@/screens/TrainingScreen';
 import { UsersScreen } from '@/screens/UsersScreen';
 import { WebScreen } from '@/screens/WebScreen';
@@ -23,6 +25,8 @@ export default function ScreenRoute() {
   if (path === 'payment-methods') return <PaymentMethodsScreen />;
   if (path === 'players') return <PlayersScreen />;
   if (path === 'training' || path === 'my-training') return <TrainingScreen />;
+  if (path === 'session-evaluation') return <SessionEvaluationScreen />;
+  if (path === 'evaluations') return <EvaluationsScreen />;
   if (path === 'training/methodologies') return <MethodologiesScreen />;
   if (path === 'leaderboard') return <LeaderboardScreen />;
   if (path === 'ai-global') return <GlobalAgentScreen />;

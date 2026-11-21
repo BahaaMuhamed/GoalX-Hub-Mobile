@@ -36,6 +36,7 @@ function RootNavigator() {
         <Stack.Screen name="marketplace" />
         <Stack.Screen name="profile" />
         <Stack.Screen name="notifications" />
+        <Stack.Screen name="evaluate" />
         <Stack.Screen name="screens/[...slug]" />
       </Stack.Protected>
     </Stack>

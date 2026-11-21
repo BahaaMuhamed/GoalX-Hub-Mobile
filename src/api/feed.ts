@@ -15,6 +15,7 @@ export type NoticeCard = {
   title: string;
   body: string;
   createdAt: string;
+  kind?: string;
 };
 
 const SHARED_ADS: AdCard[] = [
@@ -120,6 +121,7 @@ function mapNotice(row: Record<string, unknown>): NoticeCard | null {
     title,
     body: text(row.body) || text(row.message),
     createdAt: text(row.createdAt),
+    kind: (text(row.type) || text(row.kind)).toUpperCase() || undefined,
   };
 }
 

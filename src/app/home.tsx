@@ -1,6 +1,6 @@
-import { router, type Href } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { listBranches, loadDashboard, type BranchOption, type DashPlayer, type DashSession, type DashSnapshot } from '@/api/dashboard';
 import { listAdvertisements, listNotices, type AdCard } from '@/api/feed';
@@ -11,15 +11,21 @@ import { ModuleTree } from '@/components/ModuleTree';
 import { BrandMark } from '@/components/BrandMark';
 import { colors, onColor, spacing } from '@/theme';
 import { useWorkspace } from '@/workspace/WorkspaceContext';
-import { allowsScreen, screensFor } from '@/workspace/navigation';
+import { GROUP_LABEL, screensFor, type ScreenGroup } from '@/workspace/navigation';
 
 const empty: DashSnapshot = { players: [], today: [], upcoming: [], catalogCount: 0 };
 
+const MODULE_TONE: Record<ScreenGroup, { color: string; tint: string }> = {
+  main: { color: '#25c879', tint: '#14392c' },
+  manage: { color: '#c4b5fd', tint: '#2a2140' },
+  finance: { color: '#d4af37', tint: '#3a2e14' },
+  advertising: { color: '#ff8a4c', tint: '#3a2418' },
+};
+
 export default function HomeScreen() {
-  const { profile } = useAuth();
+  const { profile, signOut } = useAuth();
   const workspace = useWorkspace();
   const role = profile?.role ?? '';
-  const canShop = allowsScreen(role, workspace.hidden, 'marketplace');
   const academyOptions = workspace.academies.length
     ? workspace.academies.map((item) => ({ id: item.id, name: item.name || 'Academy' }))
     : [{ id: workspace.organizationId, name: workspace.brandName }];
@@ -31,12 +37,11 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(false);
   const [noticeCount, setNoticeCount] = useState(0);
   const [search, setSearch] = useState('');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<ScreenGroup | null>(null);
   const [ads, setAds] = useState<AdCard[]>([]);
   const staff = role !== 'PLAYER' && role !== 'FREE_PLAYER' && role !== 'ACCOUNTANT';
   const accent = workspace.accent || colors.green;
   const ink = onColor(accent);
-  const name = profile?.username || profile?.email.split('@')[0] || 'there';
 
   useEffect(() => {
     const first = workspace.academies[0]?.id || workspace.organizationId;
@@ -87,80 +92,84 @@ export default function HomeScreen() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    listNotices()
-      .then((rows) => {
-        if (active) setNoticeCount(rows.length);
-      })
-      .catch(() => {
-        if (active) setNoticeCount(0);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      listNotices()
+        .then((rows) => {
+          if (active) setNoticeCount(rows.length);
+        })
+        .catch(() => {
+          if (active) setNoticeCount(0);
+        });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   const academyName = academyOptions.find((item) => item.id === academyId)?.name || workspace.brandName;
   const branchName = branches.find((item) => item.id === branchId)?.name || 'Select branch';
   const pages = screensFor(role, workspace.hidden).filter((item) => item.path !== 'dashboard');
   const query = search.trim().toLowerCase();
   const matches = query ? pages.filter((item) => item.label.toLowerCase().includes(query)) : pages;
+  const moduleGroups = (['main', 'manage', 'finance'] as const)
+    .map((id) => ({ id, ...MODULE_TONE[id], items: pages.filter((item) => item.group === id) }))
+    .filter((group) => group.items.length);
 
   return (
     <View style={styles.screen}>
       <SafeAreaView edges={['top']} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.page}>
           <View style={styles.header}>
-            <BrandMark size={48} uri={workspace.logoUri} />
+            {workspace.logoUri ? (
+              <BrandMark size={44} uri={workspace.logoUri} />
+            ) : (
+              <View style={[styles.initials, { backgroundColor: accent }]}>
+                <Text style={[styles.initialsText, { color: ink }]}>{mark(workspace.brandName)}</Text>
+              </View>
+            )}
             <View style={styles.identity}>
               <Text style={styles.brand} numberOfLines={1}>{workspace.brandName}</Text>
               <Text style={styles.role}>{roleLabel(role)}</Text>
             </View>
-            {canShop ? (
-              <Pressable accessibilityLabel="Marketplace" style={styles.iconButton} onPress={() => router.push('/marketplace' as Href)}>
-                <BagIcon />
-              </Pressable>
-            ) : null}
+            <Pressable
+              accessibilityLabel="Sign out"
+              style={styles.iconButton}
+              onPress={() => Alert.alert('Sign out', 'Leave this account?', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
+              ])}
+            >
+              <LockIcon />
+            </Pressable>
             <Pressable accessibilityLabel="Notifications" style={styles.iconButton} onPress={() => router.push('/notifications' as Href)}>
               <BellIcon />
               {noticeCount > 0 ? <View style={[styles.badge, { backgroundColor: accent }]} /> : null}
             </Pressable>
           </View>
 
-          <View style={styles.searchRow}>
-            <View style={styles.search}>
-              <SearchIcon />
-              <TextInput
-                value={search}
-                onChangeText={setSearch}
-                placeholder="Search"
-                placeholderTextColor="#8e9bb0"
-                style={styles.searchInput}
-                autoCorrect={false}
-                autoCapitalize="none"
-              />
-            </View>
-            <Pressable
-              accessibilityLabel="Choose a page"
-              style={styles.iconButton}
-              onPress={() => setMenuOpen((open) => !open)}
-            >
-              <DotsIcon />
-            </Pressable>
+          <View style={styles.search}>
+            <SearchIcon />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder="Search players, groups, sessions"
+              placeholderTextColor="#8e9bb0"
+              style={styles.searchInput}
+              autoCorrect={false}
+              autoCapitalize="none"
+            />
           </View>
 
-          {menuOpen || query ? (
+          {query ? (
             <View style={styles.menuCard}>
               {matches.length ? (
                 <ModuleTree
                   screens={matches}
                   accent={accent}
-                  forceOpen={Boolean(query)}
-                  onOpen={() => {
-                    setMenuOpen(false);
-                    setSearch('');
-                  }}
+                  forceOpen
+                  onOpen={() => setSearch('')}
                 />
               ) : (
                 <Text style={styles.muted}>No page matches that search.</Text>
@@ -169,6 +178,7 @@ export default function HomeScreen() {
           ) : null}
 
           <AdBanner ads={ads} accent={accent} />
+          <Text style={styles.lead}>{roleLead(role)}</Text>
 
           {staff ? <View style={styles.filters}>
             <Filter
@@ -198,25 +208,50 @@ export default function HomeScreen() {
             <Pressable style={[styles.primary, { backgroundColor: accent }]} onPress={() => void refresh()}>
               <Text style={[styles.primaryLabel, { color: ink }]}>Load branch</Text>
             </Pressable>
-            <Pressable style={[styles.primary, { backgroundColor: accent }]} onPress={() => void refresh()}>
-              <Text style={[styles.primaryLabel, { color: ink }]}>↻  Refresh</Text>
+            <Pressable style={styles.secondary} onPress={() => void refresh()}>
+              <Text style={styles.secondaryLabel}>Refresh</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.hello}>Good afternoon, {name} 👋</Text>
-          <Text style={styles.lead}>{roleLead(role)}</Text>
+          {moduleGroups.length ? (
+            <View style={styles.modules}>
+              {moduleGroups.map((group) => {
+                const on = openGroup === group.id;
+                return (
+                  <Pressable
+                    key={group.id}
+                    style={[styles.module, on && { borderColor: group.color }]}
+                    onPress={() => setOpenGroup((current) => (current === group.id ? null : group.id))}
+                  >
+                    <View style={[styles.moduleIcon, { backgroundColor: group.tint }]}>
+                      <ModuleGlyph id={group.id} color={group.color} />
+                    </View>
+                    <Text style={styles.moduleLabel} numberOfLines={2}>{GROUP_LABEL[group.id]}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
+          {openGroup ? (
+            <View style={styles.menuCard}>
+              {pages.filter((item) => item.group === openGroup).map((item) => (
+                <Pressable key={`${item.path}-${item.label}`} style={styles.pageRow} onPress={() => openPage(item.path)}>
+                  <View style={[styles.pageDot, { backgroundColor: accent }]} />
+                  <Text style={styles.pageLabel}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
 
           {loading ? <ActivityIndicator color={accent} /> : null}
 
           {staff ? (
             <View style={styles.stats}>
-              <Stat title="Total Players" value={String(data.players.length)} hint="Current branch roster" mark="★" markColor="#25c879" tint="#14392c" />
-              <Stat title="Training Sessions" value={String(data.upcoming.length)} hint="Scheduled for this branch" mark="◈" markColor="#7eb6ff" tint="#16243a" />
-              <Stat title="Marketplace" value={String(data.catalogCount)} hint="Active catalogue items" mark="◆" markColor="#c4b5fd" tint="#2a2140" />
+              <Stat title="Total players" value={String(data.players.length)} mark="◉" markColor="#25c879" tint="#14392c" />
+              <Stat title="Sessions" value={String(data.upcoming.length)} mark="▦" markColor="#7eb6ff" tint="#16243a" />
+              <Stat title="Marketplace" value={String(data.catalogCount)} mark="▢" markColor="#c4b5fd" tint="#2a2140" />
             </View>
           ) : null}
-
-          <ActionCard role={role} accent={accent} ink={ink} />
 
           {staff ? (
             <>
@@ -293,15 +328,14 @@ function Filter({
   );
 }
 
-function Stat({ title, value, hint, mark, markColor, tint }: { title: string; value: string; hint: string; mark: string; markColor: string; tint: string }) {
+function Stat({ title, value, mark, markColor, tint }: { title: string; value: string; mark: string; markColor: string; tint: string }) {
   return (
     <View style={styles.stat}>
       <View style={[styles.statIcon, { backgroundColor: tint }]}>
         <Text style={[styles.statMark, { color: markColor }]}>{mark}</Text>
       </View>
-      <Text style={styles.statTitle}>{title}</Text>
       <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statHint}>{hint}</Text>
+      <Text style={styles.statTitle}>{title}</Text>
     </View>
   );
 }
@@ -471,6 +505,61 @@ function roleLabel(role: string): string {
   }
 }
 
+function mark(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : name.slice(0, 2);
+  return letters.toUpperCase();
+}
+
+function openPage(path: string) {
+  if (path === 'profile') {
+    router.push('/profile');
+    return;
+  }
+  if (path === 'marketplace') {
+    router.push('/marketplace');
+    return;
+  }
+  router.push(`/screens/${path}` as Href);
+}
+
+function ModuleGlyph({ id, color }: { id: ScreenGroup; color: string }) {
+  if (id === 'manage') {
+    return (
+      <View style={styles.glyph}>
+        <View style={[styles.glyphHead, { borderColor: color }]} />
+        <View style={[styles.glyphBody, { borderColor: color }]} />
+      </View>
+    );
+  }
+  if (id === 'finance') {
+    return <View style={[styles.glyphWallet, { borderColor: color }]} />;
+  }
+  if (id === 'advertising') {
+    return (
+      <View style={styles.glyph}>
+        <View style={[styles.glyphHorn, { borderLeftColor: color }]} />
+        <View style={[styles.glyphSpeaker, { backgroundColor: color }]} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.glyph}>
+      <View style={[styles.glyphRoof, { borderBottomColor: color }]} />
+      <View style={[styles.glyphHouse, { borderColor: color }]} />
+    </View>
+  );
+}
+
+function LockIcon() {
+  return (
+    <View style={styles.lock}>
+      <View style={styles.lockShackle} />
+      <View style={styles.lockBody} />
+    </View>
+  );
+}
+
 function BellIcon() {
   return (
     <View style={styles.bell}>
@@ -493,7 +582,7 @@ function BagIcon() {
 
 function roleLead(role: string): string {
   if (role === 'ORGANIZATION_ADMIN' || role === 'ADMIN') {
-    return 'Academy admin: manage users, players, groups, and branches in your organization only.';
+    return 'Manage users, players, groups and branches in your organization.';
   }
   if (role === 'COACH') return 'Your sessions, QR attendance, marketplace, and training approval.';
   if (role === 'ADMINISTRATIVE') return 'Run branches, groups, players, and training. The coach approves a finished session.';
@@ -558,13 +647,34 @@ const styles = StyleSheet.create({
   menu: { borderRadius: 12, borderWidth: 1, borderColor: '#26344a', backgroundColor: '#101827', overflow: 'hidden' },
   menuItem: { paddingHorizontal: 12, paddingVertical: 10 },
   menuText: { color: colors.text, fontWeight: '600' },
-  actionsRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8 },
-  primary: { borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
-  primaryLabel: { fontWeight: '800' },
-  hello: { color: colors.text, fontSize: 28, fontWeight: '800' },
-  lead: { color: colors.muted, fontSize: 14, lineHeight: 20, marginTop: -8 },
+  initials: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  initialsText: { fontSize: 16, fontWeight: '800' },
+  actionsRow: { flexDirection: 'row', gap: 10 },
+  primary: { flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  primaryLabel: { fontWeight: '800', fontSize: 15 },
+  secondary: { flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#182235', borderWidth: 1, borderColor: '#26344a' },
+  secondaryLabel: { color: colors.text, fontWeight: '800', fontSize: 15 },
+  modules: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  module: { flexGrow: 1, flexBasis: '30%', minWidth: 96, minHeight: 108, borderRadius: 16, backgroundColor: '#161c22', borderWidth: 1, borderColor: '#26344a', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 },
+  moduleIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  moduleLabel: { color: colors.text, fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  pageRow: { minHeight: 44, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pageDot: { width: 8, height: 8, borderRadius: 4 },
+  pageLabel: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  glyph: { width: 22, height: 22, alignItems: 'center', justifyContent: 'flex-end' },
+  glyphRoof: { width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
+  glyphHouse: { width: 14, height: 9, borderWidth: 1.6, borderTopWidth: 0 },
+  glyphHead: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.6, marginBottom: 2 },
+  glyphBody: { width: 16, height: 7, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderWidth: 1.6, borderBottomWidth: 0 },
+  glyphWallet: { width: 18, height: 13, borderWidth: 1.6, borderRadius: 3 },
+  glyphHorn: { width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: 8, borderTopColor: 'transparent', borderBottomColor: 'transparent' },
+  glyphSpeaker: { width: 8, height: 8, borderRadius: 2, marginLeft: 2 },
+  lock: { width: 16, height: 18, alignItems: 'center', justifyContent: 'flex-end' },
+  lockShackle: { width: 8, height: 7, borderWidth: 1.6, borderBottomWidth: 0, borderColor: '#f4f7fb', borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  lockBody: { width: 14, height: 10, marginTop: -1, borderRadius: 2, backgroundColor: '#f4f7fb' },
+  lead: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, backgroundColor: '#182235', borderRadius: 16, borderWidth: 1, borderColor: '#26344a', padding: 12, gap: 4 },
+  stat: { flex: 1, alignItems: 'center', backgroundColor: '#161c22', borderRadius: 16, borderWidth: 1, borderColor: '#26344a', padding: 14, gap: 6 },
   statIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   statMark: { color: colors.greenBright, fontSize: 16, fontWeight: '800' },
   statTitle: { color: colors.muted, fontSize: 11, fontWeight: '700' },
@@ -587,9 +697,7 @@ const styles = StyleSheet.create({
   avatarFallback: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#243044', alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.text, fontWeight: '800' },
   points: { color: colors.text, fontWeight: '800' },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   search: {
-    flex: 1,
     minHeight: 46,
     borderRadius: 16,
     backgroundColor: '#182235',

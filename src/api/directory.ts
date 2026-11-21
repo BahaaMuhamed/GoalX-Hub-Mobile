@@ -406,7 +406,7 @@ export async function loadTrainee(playerId: string): Promise<TraineeInfo> {
   };
 }
 
-export async function listTraining(scope?: 'history', groupId?: string): Promise<TrainingSession[]> {
+export async function listTraining(scope?: 'history' | 'upcoming' | 'today' | 'active', groupId?: string): Promise<TrainingSession[]> {
   const params = [scope ? `scope=${scope}` : '', groupId ? `groupId=${encodeURIComponent(groupId)}` : ''].filter(Boolean);
   const query = params.length ? `?${params.join('&')}` : '';
   return (await rows(`/training-sessions${query}`)).map(mapSession).filter((item): item is TrainingSession => !!item);

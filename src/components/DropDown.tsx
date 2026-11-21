@@ -8,19 +8,21 @@ export function DropDown({
   options,
   placeholder,
   onChange,
+  hideLabel,
 }: {
   label: string;
   value: string;
   options: { id: string; label: string }[];
   placeholder: string;
   onChange: (id: string) => void;
+  hideLabel?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((item) => item.id === value);
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>{label}</Text>
+      {hideLabel ? null : <Text style={styles.label}>{label}</Text>}
       <Pressable style={styles.box} onPress={() => setOpen(true)}>
         <Text style={styles.value} numberOfLines={1}>{selected?.label || placeholder}</Text>
         <Text style={styles.chevron}>▾</Text>

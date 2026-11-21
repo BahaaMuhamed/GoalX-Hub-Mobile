@@ -1,6 +1,6 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { listBranches, type BranchOption } from '@/api/dashboard';
 import { listGroups, listTraining, type GroupRecord, type TrainingSession } from '@/api/directory';
@@ -22,10 +22,10 @@ import {
 } from '@/api/training';
 import { useAuth } from '@/auth/AuthContext';
 import { AppTabBar } from '@/components/AppTabBar';
-import { Field, HScroll, ink, PinkButton, WhiteButton } from '@/components/DirectoryChrome';
+import { Field, ink, PinkButton, WhiteButton } from '@/components/DirectoryChrome';
 import { DropDown } from '@/components/DropDown';
-import { ScreenBack } from '@/components/ScreenBack';
 import { useLocale } from '@/i18n/LocaleContext';
+import { onColor, wash } from '@/theme';
 import { useWorkspace } from '@/workspace/WorkspaceContext';
 
 const STAFF = new Set(['COACH', 'ADMIN', 'ORGANIZATION_ADMIN', 'SUPER_ADMIN', 'ADMINISTRATIVE']);
@@ -39,8 +39,12 @@ export function TrainingScreen() {
   const canCreate = canManageAcademy(role);
   const canOpen = canOpenSession(role);
   const staff = STAFF.has(role);
+  const player = role === 'PLAYER';
   const [all, setAll] = useState<TrainingSession[]>([]);
+  const [upcoming, setUpcoming] = useState<TrainingSession[]>([]);
   const [history, setHistory] = useState<TrainingSession[]>([]);
+  const [tab, setTab] = useState<'all' | 'upcoming' | 'history'>('all');
+  const [refreshing, setRefreshing] = useState(false);
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [groups, setGroups] = useState<GroupRecord[]>([]);
   const [methods, setMethods] = useState<Methodology[]>([]);
@@ -56,11 +60,18 @@ export function TrainingScreen() {
   const t = ar
     ? {
         title: 'التدريب',
-        hint: 'كل الحصص، ثم سجل الحصص المكتملة. افتح الحصة لرؤية الحضور والنتيجة.',
-        all: 'كل التدريبات',
+        hint: 'كل حصة وسجلها. افتح الحصة لرؤية الحضور والنتيجة.',
+        all: 'الكل',
+        upcoming: 'القادمة',
         history: 'السجل',
         refresh: 'تحديث',
-        create: 'تدريب جديد',
+        create: 'جديد',
+        thisMonth: 'هذا الشهر',
+        completed: 'مكتملة',
+        cancelled: 'ملغاة',
+        planned: 'مجدولة',
+        live: 'جارية',
+        emptyUpcoming: 'لا توجد حصص قادمة',
         branch: 'الفرع',
         allBranches: 'كل الفروع',
         cols: ['التاريخ', 'الوقت', 'المجموعة', 'المدرب', 'المنهج', 'الحالة'],
@@ -81,6 +92,8 @@ export function TrainingScreen() {
         status: 'الحالة',
         save: 'حفظ',
         close: 'إغلاق',
+        rate: 'قيّم',
+        rateSession: 'قيّم الجلسة',
         group: 'المجموعة',
         method: 'المنهج',
         date: 'التاريخ',
@@ -90,11 +103,18 @@ export function TrainingScreen() {
       }
     : {
         title: 'Training',
-        hint: 'Every session, then the completed history. Open a session to see attendance and the result.',
-        all: 'All training',
+        hint: 'Every session and its history. Open one to see attendance and results.',
+        all: 'All',
+        upcoming: 'Upcoming',
         history: 'History',
         refresh: 'Refresh',
-        create: 'New training',
+        create: 'New',
+        thisMonth: 'THIS MONTH',
+        completed: 'Completed',
+        cancelled: 'Cancelled',
+        planned: 'Scheduled',
+        live: 'In progress',
+        emptyUpcoming: 'No upcoming sessions',
         branch: 'Branch',
         allBranches: 'All branches',
         cols: ['Date', 'Time', 'Group', 'Coach', 'Method', 'Status'],
@@ -115,6 +135,8 @@ export function TrainingScreen() {
         status: 'Status',
         save: 'Save',
         close: 'Close',
+        rate: 'Rate',
+        rateSession: 'Rate session',
         group: 'Group',
         method: 'Methodology',
         date: 'Date',
@@ -123,19 +145,22 @@ export function TrainingScreen() {
         location: 'Location',
       };
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (pull = false) => {
+    if (pull) setRefreshing(true);
+    else setLoading(true);
     setNotice('');
     try {
       const org = workspace.organizationId;
-      const [sessions, past, branchList, squads, methodologies] = await Promise.all([
+      const [sessions, next, past, branchList, squads, methodologies] = await Promise.all([
         listTraining(undefined, branchId),
+        listTraining('upcoming', branchId),
         listTraining('history', branchId),
         listBranches(workspace.academies[0]?.id || org, org),
         listGroups(org),
         listMethodologies(org).catch(() => []),
       ]);
       setAll(sessions);
+      setUpcoming(next);
       setHistory(past);
       setBranches(branchList);
       setGroups(squads);
@@ -144,6 +169,7 @@ export function TrainingScreen() {
       setNotice(errorMessage(error, 'Could not load training'));
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [branchId, workspace.academies, workspace.organizationId]);
 
@@ -235,66 +261,116 @@ export function TrainingScreen() {
     }
   }
 
-  function table(title: string, items: TrainingSession[]) {
-    return (
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>{title}</Text>
-        <HScroll>
-          <View>
-            <View style={styles.row}>
-              {t.cols.map((label) => <Text key={label} style={styles.head}>{label}</Text>)}
-            </View>
-            {!loading && !items.length ? <Text style={styles.empty}>{t.empty}</Text> : null}
-            {items.map((item) => (
-              <Pressable key={`${title}-${item.id}`} style={styles.row} onPress={() => void openSession(item.id)}>
-                <Text style={styles.cell}>{item.trainingDate || '—'}</Text>
-                <Text style={styles.cell}>{[item.startTime, item.endTime].filter(Boolean).join(' - ') || '—'}</Text>
-                <Text style={styles.cell}>{item.groupName || '—'}</Text>
-                <Text style={styles.cell}>{item.coachName || '—'}</Text>
-                <Text style={styles.cell}>{item.methodologyName || '—'}</Text>
-                <Text style={styles.cell}>{item.status}</Text>
-              </Pressable>
-            ))}
-          </View>
-        </HScroll>
-      </View>
-    );
-  }
-
   const squads = groups.filter((group) => !branchId || group.branchId === branchId);
   const scanned = detail?.players.filter((player) => player.checkedInAt) ?? [];
   const live = detail && detail.status !== 'COMPLETED' && detail.status !== 'CANCELLED';
+  const accent = workspace.accent || ink.pink;
+  const accentInk = onColor(accent);
+  const shown = tab === 'upcoming' ? upcoming : tab === 'history' ? history : all;
+  const months = groupByMonth(shown);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ScreenBack />
-        <View style={[styles.top, rtl && styles.reverse]}>
-          <View style={styles.titles}>
-            <Text style={[styles.title, rtl && styles.end]}>{t.title}</Text>
-            <Text style={[styles.hint, rtl && styles.end]}>{t.hint}</Text>
-          </View>
-          <View style={styles.actions}>
-            {canCreate ? <PinkButton label={t.create} onPress={() => setFormOpen(true)} /> : null}
-            <WhiteButton label={t.refresh} onPress={() => void load()} />
-          </View>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={accent} />}
+      >
+        <View style={[styles.toolbar, rtl && styles.reverse]}>
+          <Pressable
+            accessibilityLabel={ar ? 'رجوع' : 'Back'}
+            style={styles.iconButton}
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.replace('/home');
+            }}
+          >
+            <Text style={styles.iconLabel}>{rtl ? '›' : '‹'}</Text>
+          </Pressable>
+          <Pressable accessibilityLabel={t.refresh} style={styles.iconButton} onPress={() => void load()}>
+            <Text style={styles.iconLabel}>↻</Text>
+          </Pressable>
         </View>
-        <DropDown
-          label={t.branch}
-          value={branchId}
-          placeholder={t.allBranches}
-          options={branches.map((branch) => ({ id: branch.id, label: branch.name }))}
-          onChange={setBranchId}
-        />
+        <View>
+          <Text style={[styles.title, rtl && styles.end]}>{t.title}</Text>
+          <Text style={[styles.hint, rtl && styles.end]}>{t.hint}</Text>
+        </View>
+        <View style={[styles.filterRow, rtl && styles.reverse]}>
+          <View style={styles.branchWrap}>
+            <DropDown
+              hideLabel
+              label={t.branch}
+              value={branchId}
+              placeholder={t.allBranches}
+              options={branches.map((branch) => ({ id: branch.id, label: branch.name }))}
+              onChange={setBranchId}
+            />
+          </View>
+          {canCreate ? (
+            <Pressable style={[styles.newButton, { backgroundColor: accent }]} onPress={() => setFormOpen(true)}>
+              <Text style={[styles.newLabel, { color: accentInk }]}>+ {t.create}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <View style={styles.tabs}>
+          {(['all', 'upcoming', 'history'] as const).map((key) => {
+            const on = tab === key;
+            return (
+              <Pressable key={key} style={[styles.tab, on && { backgroundColor: accent }]} onPress={() => setTab(key)}>
+                <Text style={[styles.tabLabel, { color: on ? accentInk : ink.muted }]}>{t[key]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-        {loading || busy ? <ActivityIndicator color={ink.pink} /> : null}
-        {table(t.all, all)}
-        {table(t.history, history)}
+        {loading || busy ? <ActivityIndicator color={accent} /> : null}
+        {!loading && !shown.length ? (
+          <Text style={styles.empty}>{tab === 'upcoming' ? t.emptyUpcoming : t.empty}</Text>
+        ) : null}
+        {months.map((group) => (
+          <View key={group.key} style={styles.month}>
+            <Text style={[styles.monthLabel, rtl && styles.end]}>{monthTitle(group.key, ar, t.thisMonth)}</Text>
+            {group.items.map((item) => (
+              <Pressable key={item.id} style={styles.session} onPress={() => void openSession(item.id)}>
+                <View style={styles.dateBlock}>
+                  <Text style={styles.day}>{dayOf(item.trainingDate)}</Text>
+                  <Text style={styles.monthShort}>{monthOf(item.trainingDate, ar)}</Text>
+                </View>
+                <View style={styles.sessionCopy}>
+                  <Text style={[styles.time, rtl && styles.end]}>{[item.startTime, item.endTime].filter(Boolean).join(' – ') || '—'}</Text>
+                  <Text style={[styles.place, rtl && styles.end]} numberOfLines={1}>{item.groupName || item.location || '—'}</Text>
+                </View>
+                <View style={styles.sessionSide}>
+                  <Text style={[styles.pill, pillStyle(item.status, accent)]}>{statusLabel(item.status, t)}</Text>
+                  {player ? (
+                    <Pressable
+                      style={[styles.rate, { borderColor: accent }]}
+                      onPress={() => router.push(`/evaluate?sessionId=${encodeURIComponent(item.id)}` as Href)}
+                    >
+                      <Text style={[styles.rateLabel, { color: accent }]}>{t.rate}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        ))}
       </ScrollView>
       <Modal visible={!!detail} animationType="slide" onRequestClose={() => setDetail(null)}>
         <SafeAreaView style={styles.screen}>
           <ScrollView contentContainerStyle={styles.content}>
             <WhiteButton label={t.close} onPress={() => setDetail(null)} />
+            {player && detail ? (
+              <Pressable
+                style={[styles.newButton, { backgroundColor: accent }]}
+                onPress={() => {
+                  const id = detail.id;
+                  setDetail(null);
+                  router.push(`/evaluate?sessionId=${encodeURIComponent(id)}` as Href);
+                }}
+              >
+                <Text style={[styles.newLabel, { color: accentInk }]}>{t.rateSession}</Text>
+              </Pressable>
+            ) : null}
             <Text style={[styles.title, rtl && styles.end]}>{detail?.groupName}</Text>
             <Text style={styles.hint}>{detail?.trainingDate} · {detail?.startTime} – {detail?.endTime} · {detail?.methodologyName}</Text>
             <View style={styles.stats}>
@@ -307,7 +383,7 @@ export function TrainingScreen() {
               <View style={styles.card}>
                 <Text style={[styles.cardTitle, rtl && styles.end]}>{t.qr}</Text>
                 <View style={styles.actions}>
-                  <PinkButton label={t.generate} onPress={() => void makeQr()} disabled={busy} />
+                  <AccentButton label={t.generate} color={accent} inkColor={accentInk} disabled={busy} onPress={() => void makeQr()} />
                   {qr?.payload ? <WhiteButton label={t.stop} onPress={() => void stopQr()} /> : null}
                 </View>
                 {qr?.payload ? (
@@ -365,7 +441,7 @@ export function TrainingScreen() {
             <Field label={t.end} value={form.endTime} onChange={(endTime) => setForm({ ...form, endTime })} placeholder="19:30" />
             <Field label={t.location} value={form.location} onChange={(location) => setForm({ ...form, location })} />
             <View style={styles.actions}>
-              <PinkButton label={t.save} onPress={() => void saveTraining()} disabled={busy} />
+              <AccentButton label={t.save} color={accent} inkColor={accentInk} disabled={busy} onPress={() => void saveTraining()} />
               <WhiteButton label={t.close} onPress={() => setFormOpen(false)} />
             </View>
           </ScrollView>
@@ -374,6 +450,73 @@ export function TrainingScreen() {
       <AppTabBar active="training" />
     </SafeAreaView>
   );
+}
+
+function AccentButton({
+  label,
+  color,
+  inkColor,
+  disabled,
+  onPress,
+}: {
+  label: string;
+  color: string;
+  inkColor: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable style={[styles.newButton, { backgroundColor: color }, disabled && styles.disabled]} disabled={disabled} onPress={onPress}>
+      <Text style={[styles.newLabel, { color: inkColor }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function groupByMonth(items: TrainingSession[]) {
+  const sorted = [...items].sort((a, b) => `${a.trainingDate}${a.startTime}`.localeCompare(`${b.trainingDate}${b.startTime}`));
+  const groups: { key: string; items: TrainingSession[] }[] = [];
+  for (const item of sorted) {
+    const key = item.trainingDate.slice(0, 7) || 'unknown';
+    const last = groups[groups.length - 1];
+    if (last?.key === key) last.items.push(item);
+    else groups.push({ key, items: [item] });
+  }
+  return groups;
+}
+
+function monthTitle(key: string, ar: boolean, thisMonth: string) {
+  const now = new Date();
+  const current = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  if (key === current) return thisMonth;
+  const date = new Date(`${key}-01T00:00:00`);
+  if (Number.isNaN(date.getTime())) return key;
+  return date.toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' }).toUpperCase();
+}
+
+function dayOf(value: string) {
+  return value.slice(8, 10) || '—';
+}
+
+function monthOf(value: string, ar: boolean) {
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { month: 'short' }).replace('.', '').toUpperCase();
+}
+
+function statusLabel(status: string, labels: { completed: string; cancelled: string; live: string; planned: string }) {
+  const key = status.toUpperCase();
+  if (key === 'COMPLETED') return labels.completed;
+  if (key === 'CANCELLED') return labels.cancelled;
+  if (key === 'OPEN' || key === 'IN_PROGRESS') return labels.live;
+  return labels.planned;
+}
+
+function pillStyle(status: string, accent: string) {
+  const key = status.toUpperCase();
+  if (key === 'COMPLETED') return { backgroundColor: '#143024', color: '#3dd68c' };
+  if (key === 'CANCELLED') return { backgroundColor: '#3a1d24', color: '#ffb4b4' };
+  if (key === 'OPEN' || key === 'IN_PROGRESS') return { backgroundColor: wash(accent, 0.22), color: accent };
+  return { backgroundColor: '#1c2420', color: '#c5cec8' };
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -389,7 +532,30 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ink.bg },
   content: { padding: 16, gap: 14, paddingBottom: 28 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1c2420', alignItems: 'center', justifyContent: 'center' },
+  iconLabel: { color: ink.text, fontSize: 22, fontWeight: '700', marginTop: -2 },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  branchWrap: { flex: 1 },
+  newButton: { minHeight: 46, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  newLabel: { fontSize: 15, fontWeight: '800' },
+  disabled: { opacity: 0.5 },
+  tabs: { flexDirection: 'row', backgroundColor: ink.card, borderRadius: 14, padding: 4, gap: 4 },
+  tab: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  tabLabel: { fontSize: 14, fontWeight: '800' },
+  month: { gap: 10 },
+  monthLabel: { color: ink.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+  session: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: ink.card, borderRadius: 16, borderWidth: 1, borderColor: ink.line, padding: 12 },
+  dateBlock: { width: 46, alignItems: 'center' },
+  day: { color: ink.white, fontSize: 22, fontWeight: '800' },
+  monthShort: { color: ink.muted, fontSize: 11, fontWeight: '800' },
+  sessionCopy: { flex: 1, gap: 2 },
+  time: { color: ink.white, fontSize: 16, fontWeight: '800' },
+  place: { color: ink.muted, fontSize: 13 },
+  pill: { overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, fontSize: 12, fontWeight: '800' },
+  sessionSide: { alignItems: 'flex-end', gap: 6 },
+  rate: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
+  rateLabel: { fontSize: 11, fontWeight: '800' },
   reverse: { flexDirection: 'row-reverse' },
   titles: { flex: 1, gap: 4 },
   title: { color: ink.text, fontSize: 28, fontWeight: '800' },

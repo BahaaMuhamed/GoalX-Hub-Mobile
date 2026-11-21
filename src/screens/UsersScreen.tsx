@@ -1,6 +1,6 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   changeUserPassword,
@@ -19,10 +19,10 @@ import { listBranches, type BranchOption } from '@/api/dashboard';
 import { errorMessage } from '@/api/errors';
 import { useAuth } from '@/auth/AuthContext';
 import { AppTabBar } from '@/components/AppTabBar';
-import { Field, FilterInput, GhostButton, HScroll, ink, PinkButton, WhiteButton } from '@/components/DirectoryChrome';
+import { Field, ink, WhiteButton } from '@/components/DirectoryChrome';
 import { DropDown } from '@/components/DropDown';
-import { ScreenBack } from '@/components/ScreenBack';
 import { useLocale } from '@/i18n/LocaleContext';
+import { onColor } from '@/theme';
 import { useWorkspace } from '@/workspace/WorkspaceContext';
 
 const ROLE_LABEL: Record<string, { en: string; ar: string }> = {
@@ -56,9 +56,7 @@ export function UsersScreen() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [branches, setBranches] = useState<BranchOption[]>([]);
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
   const [groupId, setGroupId] = useState('');
   const [branchId, setBranchId] = useState('');
@@ -70,7 +68,9 @@ export function UsersScreen() {
   const t = ar
     ? {
         title: 'المستخدمون',
-        hint: 'مسؤولو الأكاديمية، المدربون، والإداريون في الأكاديمية.',
+        hint: 'مسؤولو الأكاديمية والمدربون والموظفون في هذه الأكاديمية.',
+        search: 'ابحث بالاسم أو البريد أو الهاتف',
+        users: 'مستخدمين',
         refresh: 'تحديث',
         create: 'إنشاء مستخدم',
         directory: 'الدليل',
@@ -92,10 +92,12 @@ export function UsersScreen() {
       }
     : {
         title: 'Users',
-        hint: 'Academy managers, coaches, and staff for this academy.',
+        hint: 'Academy managers, coaches and staff for this academy.',
+        search: 'Search name, email or phone',
+        users: 'users',
         refresh: 'Refresh',
         create: 'Create user',
-        directory: 'Directory',
+        directory: 'DIRECTORY',
         branch: 'Branch',
         cols: ['Name', 'Email', 'Phone', 'Birth date', 'Role', 'Groups', 'Branch', 'Actions'],
         filter: 'Filter',
@@ -139,27 +141,17 @@ export function UsersScreen() {
     }, [load]),
   );
 
+  const query = search.trim().toLowerCase();
   const visible = users.filter((user) => {
-    if (name && !user.fullName.toLowerCase().includes(name.trim().toLowerCase())) return false;
-    if (email && !user.email.toLowerCase().includes(email.trim().toLowerCase())) return false;
-    if (phone && !(user.phone || '').includes(phone.trim())) return false;
+    if (query) {
+      const haystack = `${user.fullName} ${user.email} ${user.phone || ''}`.toLowerCase();
+      if (!haystack.includes(query)) return false;
+    }
     if (role && user.role !== role) return false;
     if (groupId && !user.groupIds.includes(groupId)) return false;
     if (branchId && !user.groupIds.some((id) => groups.find((group) => group.id === id)?.branchId === branchId)) return false;
     return true;
   });
-
-  function groupNames(user: StaffUser): string {
-    const names = user.groupIds.map((id) => groups.find((group) => group.id === id)?.name).filter(Boolean);
-    return names.length ? names.join(', ') : '—';
-  }
-
-  function branchNames(user: StaffUser): string {
-    const names = user.groupIds
-      .map((id) => groups.find((group) => group.id === id)?.branchName)
-      .filter((item): item is string => !!item);
-    return [...new Set(names)].join(', ') || '—';
-  }
 
   function roleText(value: string): string {
     return ROLE_LABEL[value]?.[ar ? 'ar' : 'en'] || value;
@@ -246,92 +238,85 @@ export function UsersScreen() {
     }
   }
 
-  const headers = (
-    <View style={[styles.top, rtl && styles.reverse]}>
-      <View style={styles.titles}>
-        <Text style={[styles.title, rtl && styles.end]}>{t.title}</Text>
-        <Text style={[styles.hint, rtl && styles.end]}>{t.hint}</Text>
-      </View>
-      <View style={styles.actions}>
-        <WhiteButton label={t.refresh} onPress={() => void load()} />
-        <PinkButton label={t.create} onPress={openCreate} />
-      </View>
-    </View>
-  );
+  const accent = workspace.accent || ink.pink;
+  const accentInk = onColor(accent);
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <ScreenBack />
-        {headers}
-        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        <View style={[styles.toolbar, rtl && styles.reverse]}>
+          <Pressable
+            accessibilityLabel={ar ? 'رجوع' : 'Back'}
+            style={styles.iconButton}
+            onPress={() => {
+              if (router.canGoBack()) router.back();
+              else router.replace('/home');
+            }}
+          >
+            <Text style={styles.iconLabel}>{rtl ? '›' : '‹'}</Text>
+          </Pressable>
+          <Pressable accessibilityLabel={t.refresh} style={styles.iconButton} onPress={() => void load()}>
+            <Text style={styles.iconLabel}>↻</Text>
+          </Pressable>
+        </View>
+        <Text style={[styles.title, rtl && styles.end]}>{t.title}</Text>
+        <Text style={[styles.hint, rtl && styles.end]}>{t.hint}</Text>
         <DropDown
+          hideLabel
           label={t.branch}
           value={branchId}
-          placeholder={t.all}
+          placeholder={`${t.branch}: ${t.all}`}
           options={branches.map((branch) => ({ id: branch.id, label: branch.name }))}
           onChange={setBranchId}
         />
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{t.directory}</Text>
-          {loading ? <ActivityIndicator color={ink.pink} style={{ marginTop: 20 }} /> : null}
-          <HScroll>
-            <View>
-              <View style={styles.row}>
-                {t.cols.map((label) => (
-                  <Text key={label} style={styles.head}>{label}</Text>
-                ))}
-              </View>
-              <View style={styles.row}>
-                <FilterInput value={name} onChange={setName} placeholder={t.filter} />
-                <FilterInput value={email} onChange={setEmail} placeholder={t.filter} />
-                <FilterInput value={phone} onChange={setPhone} placeholder={t.filter} />
-                <View style={styles.cell} />
-                <FilterInput value={role} onChange={setRole} placeholder={t.all} />
-                <FilterInput value={groupId} onChange={setGroupId} placeholder={t.all} />
-                <FilterInput value={branchId} onChange={setBranchId} placeholder={t.all} />
-                <Pressable onPress={() => { setName(''); setEmail(''); setPhone(''); setRole(''); setGroupId(''); setBranchId(''); }}>
-                  <Text style={styles.link}>{t.clear}</Text>
-                </Pressable>
-              </View>
-              {!loading && !visible.length ? <Text style={styles.empty}>{t.empty}</Text> : null}
-              {visible.map((user) => (
-                <View key={user.id} style={styles.row}>
-                  <Text style={styles.cell}>{user.fullName}</Text>
-                  <Text style={styles.cell}>{user.email}</Text>
-                  <Text style={styles.cell}>{user.phone || '—'}</Text>
-                  <Text style={styles.cell}>{user.dateOfBirth || user.contractStartDate || '—'}</Text>
-                  <Text style={styles.cell}>{roleText(user.role)}</Text>
-                  <Text style={styles.cell}>{groupNames(user)}</Text>
-                  <Text style={styles.cell}>{branchNames(user)}</Text>
-                  <View style={styles.rowActions}>
-                    <GhostButton label={t.file} onPress={() => void openCard(user)} />
-                    <GhostButton label={t.edit} onPress={() => openEdit(user)} />
-                    {user.id !== profile?.userId ? <GhostButton label={t.disable} onPress={() => disable(user)} /> : null}
-                  </View>
-                </View>
-              ))}
-            </View>
-          </HScroll>
-          <View style={styles.chips}>
-            <Pressable style={[styles.chip, !role && styles.chipOn]} onPress={() => setRole('')}>
-              <Text style={styles.chipText}>{t.all}</Text>
-            </Pressable>
-            {STAFF_ROLES.map((item) => (
-              <Pressable key={item} style={[styles.chip, role === item && styles.chipOn]} onPress={() => setRole(item)}>
-                <Text style={styles.chipText}>{roleText(item)}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.chips}>
-            {groups.map((group) => (
-              <Pressable key={group.id} style={[styles.chip, groupId === group.id && styles.chipOn]} onPress={() => setGroupId(group.id === groupId ? '' : group.id)}>
-                <Text style={styles.chipText}>{group.name}</Text>
-              </Pressable>
-            ))}
-          </View>
+        <View style={styles.search}>
+          <Text style={styles.searchIcon}>⌕</Text>
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder={t.search}
+            placeholderTextColor={ink.muted}
+            style={[styles.searchInput, rtl && styles.end]}
+            autoCorrect={false}
+            autoCapitalize="none"
+          />
         </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          <Pressable style={[styles.chip, !role && { backgroundColor: accent, borderColor: accent }]} onPress={() => setRole('')}>
+            <Text style={[styles.chipText, !role && { color: accentInk }]}>{t.all}</Text>
+          </Pressable>
+          {STAFF_ROLES.map((item) => {
+            const on = role === item;
+            return (
+              <Pressable key={item} style={[styles.chip, on && { backgroundColor: accent, borderColor: accent }]} onPress={() => setRole(on ? '' : item)}>
+                <Text style={[styles.chipText, on && { color: accentInk }]}>{roleText(item)}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        <View style={[styles.directoryHead, rtl && styles.reverse]}>
+          <Text style={styles.directory}>{t.directory}</Text>
+          <Text style={styles.count}>{visible.length} {t.users}</Text>
+        </View>
+        {loading ? <ActivityIndicator color={accent} /> : null}
+        {!loading && !visible.length ? <Text style={styles.empty}>{t.empty}</Text> : null}
+        {visible.map((user, index) => (
+          <Pressable key={user.id} style={styles.person} onPress={() => openEdit(user)} onLongPress={() => void openCard(user)}>
+            <View style={[styles.avatar, { backgroundColor: AVATAR[index % AVATAR.length] }]}>
+              <Text style={styles.avatarText}>{initial(user.fullName)}</Text>
+            </View>
+            <View style={styles.personCopy}>
+              <Text style={[styles.personName, rtl && styles.end]} numberOfLines={1}>{user.fullName}</Text>
+              <Text style={[styles.personMeta, rtl && styles.end]} numberOfLines={1}>{user.email || user.phone || '—'}</Text>
+              {user.email && user.phone ? <Text style={[styles.personMeta, rtl && styles.end]} numberOfLines={1}>{user.phone}</Text> : null}
+            </View>
+          </Pressable>
+        ))}
       </ScrollView>
+      <Pressable style={[styles.fab, { backgroundColor: accent, shadowColor: accent }]} onPress={openCreate}>
+        <Text style={[styles.fabLabel, { color: accentInk }]}>+ {t.create}</Text>
+      </Pressable>
       <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
         <View style={styles.modal}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }}>
@@ -368,7 +353,14 @@ export function UsersScreen() {
               })}
             </View>
             <View style={styles.actions}>
-              <PinkButton label={t.save} onPress={() => void save()} disabled={busy} />
+              <Pressable style={[styles.save, { backgroundColor: accent }]} disabled={busy} onPress={() => void save()}>
+                <Text style={[styles.fabLabel, { color: accentInk }]}>{t.save}</Text>
+              </Pressable>
+              {editing && editing.id !== profile?.userId ? (
+                <Pressable style={styles.disable} onPress={() => disable(editing)}>
+                  <Text style={styles.disableLabel}>{t.disable}</Text>
+                </Pressable>
+              ) : null}
               <WhiteButton label={t.cancel} onPress={() => setFormOpen(false)} />
             </View>
           </ScrollView>
@@ -393,9 +385,37 @@ export function UsersScreen() {
   );
 }
 
+const AVATAR = ['#1f8a4c', '#2f6fed', '#6d4aff', '#c45c26', '#0f766e', '#b45309'];
+
+function initial(name: string) {
+  const letter = name.trim().charAt(0);
+  return letter ? letter.toUpperCase() : '?';
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ink.bg },
-  content: { padding: 16, gap: 14, paddingBottom: 28 },
+  content: { padding: 16, gap: 12, paddingBottom: 120 },
+  toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1c2420', alignItems: 'center', justifyContent: 'center' },
+  iconLabel: { color: ink.text, fontSize: 22, fontWeight: '700', marginTop: -2 },
+  search: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: ink.line, backgroundColor: ink.input, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchIcon: { color: ink.muted, fontSize: 16 },
+  searchInput: { flex: 1, color: ink.text, fontSize: 15, paddingVertical: 8 },
+  chipRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  directoryHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  directory: { color: ink.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.8 },
+  count: { color: ink.muted, fontSize: 13 },
+  person: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: ink.card, borderRadius: 16, borderWidth: 1, borderColor: ink.line, padding: 12 },
+  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: ink.white, fontSize: 18, fontWeight: '800' },
+  personCopy: { flex: 1, gap: 2 },
+  personName: { color: ink.white, fontSize: 16, fontWeight: '800' },
+  personMeta: { color: ink.muted, fontSize: 13 },
+  fab: { position: 'absolute', right: 16, bottom: 78, minHeight: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
+  fabLabel: { fontSize: 15, fontWeight: '800' },
+  save: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  disable: { minHeight: 44, paddingHorizontal: 16, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3a1d24' },
+  disableLabel: { color: '#ffb4b4', fontWeight: '800' },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' },
   reverse: { flexDirection: 'row-reverse' },
   titles: { flex: 1, gap: 4 },
@@ -409,7 +429,7 @@ const styles = StyleSheet.create({
   fileName: { color: ink.muted, fontSize: 12, maxWidth: 140 },
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: ink.line, paddingVertical: 8, gap: 8 },
   head: { width: 120, color: ink.muted, fontSize: 12, fontWeight: '800' },
-  cell: { width: 120, color: ink.text, fontSize: 13 },
+  cell: { color: ink.text, fontSize: 14 },
   rowActions: { width: 230, flexDirection: 'row', gap: 6 },
   link: { color: ink.pink, fontWeight: '800', width: 70 },
   empty: { color: ink.muted, paddingVertical: 16 },
