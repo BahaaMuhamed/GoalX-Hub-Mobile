@@ -2,14 +2,14 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { listBranches, loadDashboard, type BranchOption, type DashPlayer, type DashSession, type DashSnapshot } from '@/api/dashboard';
+import { listBranches, loadDashboard, type BranchOption, type DashPlayer, type DashSnapshot } from '@/api/dashboard';
 import { listAdvertisements, listNotices, type AdCard } from '@/api/feed';
 import { useAuth } from '@/auth/AuthContext';
 import { AdBanner } from '@/components/AdBanner';
 import { AppTabBar } from '@/components/AppTabBar';
 import { ModuleTree } from '@/components/ModuleTree';
 import { BrandMark } from '@/components/BrandMark';
-import { colors, onColor, spacing } from '@/theme';
+import { colors, onColor, shadows, spacing } from '@/theme';
 import { useWorkspace } from '@/workspace/WorkspaceContext';
 import { GROUP_LABEL, screensFor, type ScreenGroup } from '@/workspace/navigation';
 
@@ -42,6 +42,7 @@ export default function HomeScreen() {
   const staff = role !== 'PLAYER' && role !== 'FREE_PLAYER' && role !== 'ACCOUNTANT';
   const accent = workspace.accent || colors.green;
   const ink = onColor(accent);
+  const helloName = profile?.username || workspace.brandName;
 
   useEffect(() => {
     const first = workspace.academies[0]?.id || workspace.organizationId;
@@ -122,16 +123,13 @@ export default function HomeScreen() {
       <SafeAreaView edges={['top']} style={styles.flex}>
         <ScrollView contentContainerStyle={styles.page}>
           <View style={styles.header}>
-            {workspace.logoUri ? (
-              <BrandMark size={44} uri={workspace.logoUri} />
-            ) : (
-              <View style={[styles.initials, { backgroundColor: accent }]}>
-                <Text style={[styles.initialsText, { color: ink }]}>{mark(workspace.brandName)}</Text>
-              </View>
-            )}
             <View style={styles.identity}>
-              <Text style={styles.brand} numberOfLines={1}>{workspace.brandName}</Text>
-              <Text style={styles.role}>{roleLabel(role)}</Text>
+              <Text style={styles.hello}>Hello, {helloName}</Text>
+              <Pressable style={styles.place} onPress={() => setOpenList((current) => (current === 'branch' ? null : staff ? 'branch' : null))}>
+                <View style={[styles.pin, { backgroundColor: accent }]} />
+                <Text style={styles.placeText} numberOfLines={1}>{staff ? branchName : academyName}</Text>
+                {staff ? <Text style={styles.chevron}>▾</Text> : null}
+              </Pressable>
             </View>
             <Pressable
               accessibilityLabel="Sign out"
@@ -147,7 +145,33 @@ export default function HomeScreen() {
               <BellIcon />
               {noticeCount > 0 ? <View style={[styles.badge, { backgroundColor: accent }]} /> : null}
             </Pressable>
+            <Pressable accessibilityLabel="Profile" onPress={() => router.push('/profile')}>
+              {workspace.logoUri ? (
+                <BrandMark size={42} uri={workspace.logoUri} />
+              ) : (
+                <View style={[styles.initials, { backgroundColor: accent }]}>
+                  <Text style={[styles.initialsText, { color: ink }]}>{mark(helloName)}</Text>
+                </View>
+              )}
+            </Pressable>
           </View>
+          {openList === 'branch' && staff ? (
+            <View style={styles.menu}>
+              {branches.filter((item) => item.id).map((item) => (
+                <Pressable
+                  key={item.id}
+                  style={styles.menuItem}
+                  onPress={() => {
+                    setBranchId(item.id);
+                    setOpenList(null);
+                  }}
+                >
+                  <Text style={styles.menuText}>{item.name}</Text>
+                </Pressable>
+              ))}
+              {!branches.filter((item) => item.id).length ? <Text style={styles.menuText}>None yet</Text> : null}
+            </View>
+          ) : null}
 
           <View style={styles.search}>
             <SearchIcon />
@@ -155,7 +179,7 @@ export default function HomeScreen() {
               value={search}
               onChangeText={setSearch}
               placeholder="Search players, groups, sessions"
-              placeholderTextColor="#8e9bb0"
+              placeholderTextColor={colors.faint}
               style={styles.searchInput}
               autoCorrect={false}
               autoCapitalize="none"
@@ -223,10 +247,8 @@ export default function HomeScreen() {
                     style={[styles.module, on && { borderColor: group.color }]}
                     onPress={() => setOpenGroup((current) => (current === group.id ? null : group.id))}
                   >
-                    <View style={[styles.moduleIcon, { backgroundColor: group.tint }]}>
-                      <ModuleGlyph id={group.id} color={group.color} />
-                    </View>
-                    <Text style={styles.moduleLabel} numberOfLines={2}>{GROUP_LABEL[group.id]}</Text>
+                    <ModuleGlyph id={group.id} color={group.color} />
+                    <Text style={[styles.moduleLabel, on && { color: colors.text }]} numberOfLines={1}>{GROUP_LABEL[group.id]}</Text>
                   </Pressable>
                 );
               })}
@@ -247,21 +269,21 @@ export default function HomeScreen() {
 
           {staff ? (
             <View style={styles.stats}>
-              <Stat title="Total players" value={String(data.players.length)} mark="◉" markColor="#25c879" tint="#14392c" />
-              <Stat title="Sessions" value={String(data.upcoming.length)} mark="▦" markColor="#7eb6ff" tint="#16243a" />
-              <Stat title="Marketplace" value={String(data.catalogCount)} mark="▢" markColor="#c4b5fd" tint="#2a2140" />
+              <Stat title="Total players" value={String(data.players.length)} tint="#14392c">
+                <PersonIcon color="#25c879" />
+              </Stat>
+              <Stat title="Sessions" value={String(data.upcoming.length)} tint="#182848">
+                <Text style={[styles.statMark, { color: '#7aa2ff' }]}>▦</Text>
+              </Stat>
+              <Stat title="Marketplace" value={String(data.catalogCount)} tint="#2a2140">
+                <CartIcon color="#c4b5fd" />
+              </Stat>
             </View>
           ) : null}
 
-          {staff ? (
+          {staff && role !== 'SUPER_ADMIN' ? (
             <>
-              <Section title="Training today" link="View all" onPress={() => router.push('/screens/training' as Href)}>
-                {data.today.length ? data.today.map((item) => <SessionRow key={item.id} item={item} mode="today" />) : <Text style={styles.muted}>No sessions today.</Text>}
-              </Section>
-              <Section title="Upcoming Training" link="View all" onPress={() => router.push('/screens/training' as Href)}>
-                {data.upcoming.length ? data.upcoming.map((item) => <SessionRow key={item.id} item={item} mode="upcoming" />) : <Text style={styles.muted}>No upcoming sessions for this branch.</Text>}
-              </Section>
-              <Section title="Top Players" hint="Points balance from the ledger" link="View all" onPress={() => router.push('/screens/leaderboard' as Href)}>
+              <Section title="Top Players" hint="Points balance from the ledger" link="See All" onPress={() => router.push('/screens/leaderboard' as Href)}>
                 {data.players.length ? data.players.slice(0, 5).map((player, index) => <PlayerRow key={player.id} player={player} rank={index + 1} />) : <Text style={styles.muted}>No players in this branch yet.</Text>}
               </Section>
             </>
@@ -328,14 +350,34 @@ function Filter({
   );
 }
 
-function Stat({ title, value, mark, markColor, tint }: { title: string; value: string; mark: string; markColor: string; tint: string }) {
+function Stat({ title, value, tint, children }: { title: string; value: string; tint: string; children: ReactNode }) {
   return (
     <View style={styles.stat}>
-      <View style={[styles.statIcon, { backgroundColor: tint }]}>
-        <Text style={[styles.statMark, { color: markColor }]}>{mark}</Text>
-      </View>
+      <View style={[styles.statIcon, { backgroundColor: tint }]}>{children}</View>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statTitle}>{title}</Text>
+    </View>
+  );
+}
+
+function PersonIcon({ color }: { color: string }) {
+  return (
+    <View style={styles.person}>
+      <View style={[styles.personHead, { backgroundColor: color }]} />
+      <View style={[styles.personBody, { backgroundColor: color }]} />
+    </View>
+  );
+}
+
+function CartIcon({ color }: { color: string }) {
+  return (
+    <View style={styles.cart}>
+      <View style={[styles.cartHandle, { borderColor: color }]} />
+      <View style={[styles.cartBasket, { borderColor: color }]} />
+      <View style={styles.cartWheels}>
+        <View style={[styles.cartWheel, { backgroundColor: color }]} />
+        <View style={[styles.cartWheel, { backgroundColor: color }]} />
+      </View>
     </View>
   );
 }
@@ -383,27 +425,11 @@ function Section({
           {hint ? <Text style={styles.muted}>{hint}</Text> : null}
         </View>
         <Pressable onPress={onPress}>
-          <Text style={styles.link}>{link}</Text>
+          <Text style={styles.link}>{link} ›</Text>
         </Pressable>
       </View>
       {children}
     </View>
-  );
-}
-
-function SessionRow({ item, mode }: { item: DashSession; mode: 'today' | 'upcoming' }) {
-  const title = mode === 'today' ? `${item.groupName} · ${item.range}` : `${item.groupName} · ${item.day}`;
-  const detail = mode === 'today'
-    ? [item.coach, item.methodology].filter(Boolean).join(' · ')
-    : [item.range, item.location, item.methodology].filter(Boolean).join(' · ');
-  return (
-    <Pressable style={styles.session} onPress={() => router.push('/screens/training' as Href)}>
-      <View style={styles.flex}>
-        <Text style={styles.sessionTitle}>{title}</Text>
-        <Text style={styles.muted}>{detail}</Text>
-      </View>
-      <Text style={styles.status}>{item.status}</Text>
-    </Pressable>
   );
 }
 
@@ -527,13 +553,13 @@ function ModuleGlyph({ id, color }: { id: ScreenGroup; color: string }) {
   if (id === 'manage') {
     return (
       <View style={styles.glyph}>
-        <View style={[styles.glyphHead, { borderColor: color }]} />
-        <View style={[styles.glyphBody, { borderColor: color }]} />
+        <View style={[styles.undoArc, { borderColor: color }]} />
+        <View style={[styles.undoHead, { borderRightColor: color }]} />
       </View>
     );
   }
   if (id === 'finance') {
-    return <View style={[styles.glyphWallet, { borderColor: color }]} />;
+    return <Text style={[styles.dollar, { color }]}>$</Text>;
   }
   if (id === 'advertising') {
     return (
@@ -545,8 +571,9 @@ function ModuleGlyph({ id, color }: { id: ScreenGroup; color: string }) {
   }
   return (
     <View style={styles.glyph}>
-      <View style={[styles.glyphRoof, { borderBottomColor: color }]} />
-      <View style={[styles.glyphHouse, { borderColor: color }]} />
+      <View style={[styles.houseRoof, { borderBottomColor: color }]} />
+      <View style={[styles.houseRoofCut, { borderBottomColor: colors.card }]} />
+      <View style={[styles.houseBody, { borderColor: color }]} />
     </View>
   );
 }
@@ -592,26 +619,31 @@ function roleLead(role: string): string {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#101413' },
+  screen: { flex: 1, backgroundColor: colors.bg },
   flex: { flex: 1 },
   page: { padding: spacing.md, gap: 14, paddingBottom: 28 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  identity: { flex: 1 },
+  identity: { flex: 1, gap: 4 },
+  hello: { color: colors.text, fontSize: 22, fontWeight: '800' },
+  place: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pin: { width: 8, height: 8, borderRadius: 4 },
+  placeText: { color: colors.muted, fontSize: 13, fontWeight: '700', maxWidth: 180 },
   brand: { color: colors.text, fontSize: 18, fontWeight: '800' },
   role: { color: colors.muted, fontSize: 13 },
   iconButton: {
     width: 42,
     height: 42,
-    borderRadius: 14,
-    backgroundColor: '#182235',
+    borderRadius: 21,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: '#26344a',
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: shadows.card,
   },
   badge: { position: 'absolute', top: 6, right: 6, width: 8, height: 8, borderRadius: 4 },
   bell: { width: 18, height: 18, alignItems: 'center' },
-  bellKnob: { width: 3, height: 3, borderRadius: 2, backgroundColor: '#f4f7fb' },
+  bellKnob: { width: 3, height: 3, borderRadius: 2, backgroundColor: colors.text },
   bellBody: {
     width: 12,
     height: 9,
@@ -621,22 +653,22 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
     borderWidth: 1.6,
-    borderColor: '#f4f7fb',
+    borderColor: colors.text,
   },
-  bellLip: { width: 16, height: 2, borderRadius: 1, backgroundColor: '#f4f7fb', marginTop: 1 },
-  bellClapper: { width: 4, height: 3, marginTop: 1, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: '#f4f7fb' },
+  bellLip: { width: 16, height: 2, borderRadius: 1, backgroundColor: colors.text, marginTop: 1 },
+  bellClapper: { width: 4, height: 3, marginTop: 1, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: colors.text },
   bag: { width: 18, height: 18, alignItems: 'center', justifyContent: 'flex-end' },
-  bagHandle: { width: 8, height: 5, borderWidth: 1.6, borderBottomWidth: 0, borderColor: '#f4f7fb', borderTopLeftRadius: 5, borderTopRightRadius: 5 },
-  bagBody: { width: 14, height: 10, marginTop: -1, borderWidth: 1.6, borderColor: '#f4f7fb', borderRadius: 3 },
+  bagHandle: { width: 8, height: 5, borderWidth: 1.6, borderBottomWidth: 0, borderColor: colors.text, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+  bagBody: { width: 14, height: 10, marginTop: -1, borderWidth: 1.6, borderColor: colors.text, borderRadius: 3 },
   filters: { flexDirection: 'row', gap: 10 },
   filter: { flex: 1, gap: 6 },
   filterLabel: { color: colors.faint, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
   select: {
     minHeight: 44,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#26344a',
-    backgroundColor: '#182235',
+    borderColor: colors.line,
+    backgroundColor: colors.card,
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -644,75 +676,87 @@ const styles = StyleSheet.create({
   },
   selectValue: { flex: 1, color: colors.text, fontWeight: '700' },
   chevron: { color: colors.muted },
-  menu: { borderRadius: 12, borderWidth: 1, borderColor: '#26344a', backgroundColor: '#101827', overflow: 'hidden' },
+  menu: { borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, overflow: 'hidden' },
   menuItem: { paddingHorizontal: 12, paddingVertical: 10 },
   menuText: { color: colors.text, fontWeight: '600' },
-  initials: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  initialsText: { fontSize: 16, fontWeight: '800' },
+  initials: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  initialsText: { fontSize: 14, fontWeight: '800' },
   actionsRow: { flexDirection: 'row', gap: 10 },
-  primary: { flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  primary: { flex: 1, minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   primaryLabel: { fontWeight: '800', fontSize: 15 },
-  secondary: { flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#182235', borderWidth: 1, borderColor: '#26344a' },
+  secondary: { flex: 1, minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line },
   secondaryLabel: { color: colors.text, fontWeight: '800', fontSize: 15 },
-  modules: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  module: { flexGrow: 1, flexBasis: '30%', minWidth: 96, minHeight: 108, borderRadius: 16, backgroundColor: '#161c22', borderWidth: 1, borderColor: '#26344a', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 10 },
-  moduleIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  moduleLabel: { color: colors.text, fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  modules: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  module: { flexGrow: 1, flexBasis: '30%', minWidth: 96, minHeight: 124, borderRadius: 24, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 18, paddingHorizontal: 8, boxShadow: shadows.card, borderCurve: 'continuous' },
+  moduleLabel: { color: colors.muted, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   pageRow: { minHeight: 44, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   pageDot: { width: 8, height: 8, borderRadius: 4 },
   pageLabel: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  glyph: { width: 22, height: 22, alignItems: 'center', justifyContent: 'flex-end' },
-  glyphRoof: { width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderBottomWidth: 7, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
-  glyphHouse: { width: 14, height: 9, borderWidth: 1.6, borderTopWidth: 0 },
-  glyphHead: { width: 8, height: 8, borderRadius: 4, borderWidth: 1.6, marginBottom: 2 },
-  glyphBody: { width: 16, height: 7, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderWidth: 1.6, borderBottomWidth: 0 },
-  glyphWallet: { width: 18, height: 13, borderWidth: 1.6, borderRadius: 3 },
-  glyphHorn: { width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: 8, borderTopColor: 'transparent', borderBottomColor: 'transparent' },
-  glyphSpeaker: { width: 8, height: 8, borderRadius: 2, marginLeft: 2 },
+  glyph: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
+  houseRoof: { width: 0, height: 0, borderLeftWidth: 18, borderRightWidth: 18, borderBottomWidth: 14, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
+  houseRoofCut: { width: 0, height: 0, marginTop: -10, borderLeftWidth: 13, borderRightWidth: 13, borderBottomWidth: 10, borderLeftColor: 'transparent', borderRightColor: 'transparent' },
+  houseBody: { width: 26, height: 18, marginTop: -1, borderWidth: 2.4, borderTopWidth: 0 },
+  undoArc: { width: 28, height: 28, borderRadius: 14, borderWidth: 2.6, borderRightColor: 'transparent', transform: [{ rotate: '35deg' }] },
+  undoHead: { position: 'absolute', left: 6, top: 8, width: 0, height: 0, borderTopWidth: 5, borderBottomWidth: 5, borderRightWidth: 8, borderTopColor: 'transparent', borderBottomColor: 'transparent' },
+  dollar: { fontSize: 34, fontWeight: '700', lineHeight: 40 },
+  glyphHorn: { width: 0, height: 0, borderTopWidth: 8, borderBottomWidth: 8, borderLeftWidth: 12, borderTopColor: 'transparent', borderBottomColor: 'transparent' },
+  glyphSpeaker: { width: 12, height: 12, borderRadius: 3, marginLeft: 3 },
   lock: { width: 16, height: 18, alignItems: 'center', justifyContent: 'flex-end' },
-  lockShackle: { width: 8, height: 7, borderWidth: 1.6, borderBottomWidth: 0, borderColor: '#f4f7fb', borderTopLeftRadius: 6, borderTopRightRadius: 6 },
-  lockBody: { width: 14, height: 10, marginTop: -1, borderRadius: 2, backgroundColor: '#f4f7fb' },
+  lockShackle: { width: 8, height: 7, borderWidth: 1.6, borderBottomWidth: 0, borderColor: colors.text, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  lockBody: { width: 14, height: 10, marginTop: -1, borderRadius: 2, backgroundColor: colors.text },
   lead: { color: colors.muted, fontSize: 14, lineHeight: 20 },
   stats: { flexDirection: 'row', gap: 8 },
-  stat: { flex: 1, alignItems: 'center', backgroundColor: '#161c22', borderRadius: 16, borderWidth: 1, borderColor: '#26344a', padding: 14, gap: 6 },
+  stat: { flex: 1, alignItems: 'center', backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 6, boxShadow: shadows.card },
   statIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   statMark: { color: colors.greenBright, fontSize: 16, fontWeight: '800' },
+  person: { width: 18, height: 20, alignItems: 'center', justifyContent: 'flex-end' },
+  personHead: { width: 8, height: 8, borderRadius: 4, marginBottom: 2 },
+  personBody: { width: 16, height: 8, borderTopLeftRadius: 8, borderTopRightRadius: 8 },
+  cart: { width: 20, height: 18, justifyContent: 'flex-end' },
+  cartHandle: { position: 'absolute', left: 0, top: 1, width: 6, height: 6, borderLeftWidth: 1.8, borderTopWidth: 1.8, borderTopLeftRadius: 2 },
+  cartBasket: { width: 16, height: 9, marginLeft: 3, borderWidth: 1.8, borderTopWidth: 1.8, borderRadius: 2 },
+  cartWheels: { marginTop: 2, marginLeft: 5, width: 13, flexDirection: 'row', justifyContent: 'space-between' },
+  cartWheel: { width: 3.5, height: 3.5, borderRadius: 2 },
   statTitle: { color: colors.muted, fontSize: 11, fontWeight: '700' },
   statValue: { color: colors.text, fontSize: 22, fontWeight: '800' },
   statHint: { color: colors.greenBright, fontSize: 11 },
-  card: { backgroundColor: '#161c22', borderRadius: 16, borderWidth: 1, borderColor: '#26344a', padding: 14, gap: 8 },
+  card: { backgroundColor: colors.card, borderRadius: 18, borderWidth: 1, borderColor: colors.line, padding: 14, gap: 8, boxShadow: shadows.card, borderCurve: 'continuous' },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitle: { color: colors.text, fontSize: 18, fontWeight: '800' },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  link: { color: colors.greenBright, fontWeight: '700' },
+  link: { color: colors.green, fontWeight: '700' },
   actionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  action: { borderRadius: 12, borderWidth: 1, borderColor: '#3a465c', paddingHorizontal: 12, paddingVertical: 10 },
+  action: { borderRadius: 12, borderWidth: 1, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 10 },
   actionLabel: { color: colors.text, fontWeight: '800' },
   session: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
+  dateChip: { width: 72, minHeight: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', padding: 8, gap: 2 },
+  dateChipDay: { color: colors.white, fontSize: 11, fontWeight: '800', textAlign: 'center' },
+  dateChipTime: { color: colors.white, fontSize: 10, fontWeight: '700', textAlign: 'center' },
   sessionTitle: { color: colors.text, fontWeight: '700' },
-  status: { color: colors.greenBright, fontSize: 11, fontWeight: '800', borderWidth: 1, borderColor: colors.green, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
+  status: { color: colors.green, fontSize: 11, fontWeight: '800' },
   player: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   rank: { color: colors.text, fontWeight: '800', width: 16 },
   avatar: { width: 36, height: 36, borderRadius: 18 },
-  avatarFallback: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#243044', alignItems: 'center', justifyContent: 'center' },
+  avatarFallback: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#14392c', alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.text, fontWeight: '800' },
   points: { color: colors.text, fontWeight: '800' },
   search: {
-    minHeight: 46,
-    borderRadius: 16,
-    backgroundColor: '#182235',
+    minHeight: 48,
+    borderRadius: 24,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: '#26344a',
-    paddingHorizontal: 12,
+    borderColor: colors.line,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    boxShadow: shadows.card,
   },
   searchInput: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 8 },
   searchIcon: { width: 16, height: 16 },
-  searchGlass: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.6, borderColor: '#8e9bb0' },
-  searchHandle: { position: 'absolute', width: 6, height: 1.6, backgroundColor: '#8e9bb0', right: 0, bottom: 2, transform: [{ rotate: '45deg' }] },
+  searchGlass: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.6, borderColor: colors.faint },
+  searchHandle: { position: 'absolute', width: 6, height: 1.6, backgroundColor: colors.faint, right: 0, bottom: 2, transform: [{ rotate: '45deg' }] },
   dotsIcon: { height: 16, justifyContent: 'space-between' },
-  dotMark: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#f4f7fb' },
-  menuCard: { backgroundColor: '#161c22', borderRadius: 16, borderWidth: 1, borderColor: '#26344a', padding: 8, gap: 2 },
+  dotMark: { width: 4, height: 4, borderRadius: 2, backgroundColor: colors.text },
+  menuCard: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 8, gap: 2 },
 });

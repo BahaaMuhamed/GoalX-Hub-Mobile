@@ -55,6 +55,7 @@ export function UsersScreen() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [formError, setFormError] = useState('');
   const [branches, setBranches] = useState<BranchOption[]>([]);
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
@@ -160,6 +161,7 @@ export function UsersScreen() {
   function openCreate() {
     setEditing(null);
     setForm(emptyForm);
+    setFormError('');
     setFormOpen(true);
   }
 
@@ -174,11 +176,18 @@ export function UsersScreen() {
       role: user.role,
       groupIds: user.groupIds,
     });
+    setFormError('');
     setFormOpen(true);
   }
 
   async function save() {
+    if (busy) return;
+    if (!editing && form.password.trim().length < 8) {
+      setFormError(ar ? 'كلمة المرور ٨ أحرف على الأقل' : 'Password must be at least 8 characters');
+      return;
+    }
     setBusy(true);
+    setFormError('');
     setNotice('');
     try {
       if (editing) {
@@ -190,20 +199,16 @@ export function UsersScreen() {
         });
         if (form.password.trim().length >= 8) await changeUserPassword(editing.id, form.password);
       } else {
-        if (form.password.trim().length < 8) {
-          setNotice(ar ? 'كلمة المرور ٨ أحرف على الأقل' : 'Password must be at least 8 characters');
-          return;
-        }
         await createUser({
           ...form,
           organizationId: workspace.organizationId,
         });
       }
       setFormOpen(false);
-      setNotice(t.saved);
       await load();
+      setNotice(t.saved);
     } catch (error) {
-      setNotice(errorMessage(error, 'Save failed'));
+      setFormError(errorMessage(error, 'Save failed'));
     } finally {
       setBusy(false);
     }
@@ -319,8 +324,9 @@ export function UsersScreen() {
       </Pressable>
       <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
         <View style={styles.modal}>
-          <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }}>
+          <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
             <Text style={styles.cardTitle}>{editing ? t.edit : t.create}</Text>
+            {formError ? <Text style={styles.notice}>{formError}</Text> : null}
             <Field label={t.cols[0]} value={form.fullName} onChange={(value) => setForm({ ...form, fullName: value })} />
             <Field label={ar ? 'اسم المستخدم' : 'Username'} value={form.username} onChange={(value) => setForm({ ...form, username: value })} />
             <Field label={t.cols[1]} value={form.email} onChange={(value) => setForm({ ...form, email: value })} />
@@ -361,7 +367,7 @@ export function UsersScreen() {
                   <Text style={styles.disableLabel}>{t.disable}</Text>
                 </Pressable>
               ) : null}
-              <WhiteButton label={t.cancel} onPress={() => setFormOpen(false)} />
+              <WhiteButton label={t.cancel} onPress={() => { setFormError(''); setFormOpen(false); }} />
             </View>
           </ScrollView>
         </View>
@@ -396,7 +402,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ink.bg },
   content: { padding: 16, gap: 12, paddingBottom: 120 },
   toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1c2420', alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#182235', alignItems: 'center', justifyContent: 'center' },
   iconLabel: { color: ink.text, fontSize: 22, fontWeight: '700', marginTop: -2 },
   search: { minHeight: 46, borderRadius: 14, borderWidth: 1, borderColor: ink.line, backgroundColor: ink.input, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
   searchIcon: { color: ink.muted, fontSize: 16 },
@@ -409,7 +415,7 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: ink.white, fontSize: 18, fontWeight: '800' },
   personCopy: { flex: 1, gap: 2 },
-  personName: { color: ink.white, fontSize: 16, fontWeight: '800' },
+  personName: { color: ink.text, fontSize: 16, fontWeight: '800' },
   personMeta: { color: ink.muted, fontSize: 13 },
   fab: { position: 'absolute', right: 16, bottom: 78, minHeight: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   fabLabel: { fontSize: 15, fontWeight: '800' },

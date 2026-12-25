@@ -18,7 +18,7 @@ import { ink } from '@/components/DirectoryChrome';
 import { useLocale } from '@/i18n/LocaleContext';
 
 const PINK = '#ff2d6a';
-const GOLD = '#f6c445';
+const GOLD = '#d4af37';
 
 type Filter = 'all' | 'low' | 'COACH' | 'ADMINISTRATIVE';
 
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1c2420',
+    backgroundColor: '#182235',
   },
   backIcon: { color: ink.text, fontSize: 22, fontWeight: '700', marginTop: -2 },
   title: { color: ink.text, fontSize: 28, fontWeight: '800' },

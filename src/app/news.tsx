@@ -40,7 +40,7 @@ export default function NewsScreen() {
             value={query}
             onChangeText={setQuery}
             placeholder={lang === 'ar' ? 'ابحث في الأخبار' : 'Search news'}
-            placeholderTextColor="#718098"
+            placeholderTextColor="#8b95a7"
             style={[styles.search, { textAlign: align }]}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -129,21 +129,21 @@ function Article({
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#101413' },
+  screen: { flex: 1, backgroundColor: '#071018' },
   flex: { flex: 1 },
   page: { padding: 16, gap: 12, paddingBottom: 28 },
   kicker: { color: '#8e9bb0', fontSize: 13, fontWeight: '700' },
   title: { color: '#f4f7fb', fontSize: 32, fontWeight: '800' },
-  search: { backgroundColor: '#182235', color: '#f4f7fb', borderRadius: 14, borderWidth: 1, borderColor: '#26344a', paddingHorizontal: 14, paddingVertical: 12 },
+  search: { backgroundColor: '#101827', color: '#f4f7fb', borderRadius: 14, borderWidth: 1, borderColor: '#26344a', paddingHorizontal: 14, paddingVertical: 12 },
   chips: { gap: 8, paddingVertical: 2 },
-  chip: { borderRadius: 999, borderWidth: 1, borderColor: '#3a465c', paddingHorizontal: 12, paddingVertical: 6 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: '#2a3548', paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { color: '#f4f7fb', fontWeight: '700', fontSize: 12 },
-  card: { backgroundColor: '#161c22', borderRadius: 18, borderWidth: 1, borderColor: '#26344a', overflow: 'hidden' },
+  card: { backgroundColor: '#101827', borderRadius: 18, borderWidth: 1, borderColor: '#26344a', overflow: 'hidden' },
   hero: { width: '100%', height: 180 },
   thumb: { width: '100%', height: 120 },
   copy: { padding: 14, gap: 6 },
   meta: { color: '#d4af37', fontSize: 12, fontWeight: '700' },
   cardTitle: { color: '#f4f7fb', fontSize: 18, fontWeight: '800' },
-  excerpt: { color: '#c5d0de', fontSize: 14, lineHeight: 20 },
+  excerpt: { color: '#8e9bb0', fontSize: 14, lineHeight: 20 },
   empty: { color: '#8e9bb0' },
 });

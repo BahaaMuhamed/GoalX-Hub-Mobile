@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
   frame: { width: '100%', maxWidth: 1040, alignSelf: 'center', gap: spacing.md },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { minHeight: 36, justifyContent: 'center' },
-  backLabel: { color: colors.gold, fontSize: 15, fontWeight: '700' },
+  backLabel: { color: colors.green, fontSize: 15, fontWeight: '700' },
   crumb: { color: colors.muted, fontSize: 13, flex: 1, textAlign: 'right' },
   title: { color: colors.text, fontSize: 30, fontWeight: '800' },
   hint: { color: colors.muted, fontSize: 15, lineHeight: 21 },

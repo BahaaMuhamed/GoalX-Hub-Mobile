@@ -262,6 +262,7 @@ export function GroupsScreen() {
         <View style={styles.modal}>
           <View style={styles.sheet}>
             <Text style={styles.cardTitle}>{t.createBranch}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <Field label={t.name} value={branchForm?.name || ''} onChange={(name) => setBranchForm((form) => form ? { ...form, name } : form)} />
             <Field label={t.age} value={branchForm?.ageGroup || ''} onChange={(ageGroup) => setBranchForm((form) => form ? { ...form, ageGroup } : form)} />
             <Field label={t.address} value={branchForm?.address || ''} onChange={(address) => setBranchForm((form) => form ? { ...form, address } : form)} />
@@ -276,6 +277,7 @@ export function GroupsScreen() {
         <View style={styles.modal}>
           <View style={styles.sheet}>
             <Text style={styles.cardTitle}>{t.createGroup}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <Field label={t.groupName} value={groupForm?.name || ''} onChange={(name) => setGroupForm((form) => form ? { ...form, name } : form)} />
             <Field label={t.description} value={groupForm?.description || ''} onChange={(description) => setGroupForm((form) => form ? { ...form, description } : form)} />
             <View style={styles.icons}>
@@ -323,7 +325,7 @@ const styles = StyleSheet.create({
   rowTitle: { color: ink.text, fontWeight: '800' },
   meta: { color: ink.muted, fontSize: 12 },
   icons: { flexDirection: 'row', gap: 6 },
-  mini: { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: ink.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1c2422' },
+  mini: { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: ink.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101827' },
   miniDanger: { borderColor: '#6b2438', backgroundColor: '#3a1d24' },
   miniText: { color: ink.text, fontSize: 14, fontWeight: '800' },
   modal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'flex-end' },

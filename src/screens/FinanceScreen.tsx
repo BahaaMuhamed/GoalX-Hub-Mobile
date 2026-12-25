@@ -885,6 +885,7 @@ export function FinanceScreen({ section }: { section: FinanceSection }) {
         <View style={styles.modal}>
           <View style={styles.sheet}>
             <Text style={styles.cardTitle}>{copy.other}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <Field label={copy.title} value={other.title} onChange={(title) => setOther({ ...other, title })} />
             <Field label={copy.amount} value={other.amount} onChange={(amount) => setOther({ ...other, amount })} />
             <Field label={copy.date} value={other.date} onChange={(date) => setOther({ ...other, date })} placeholder="YYYY-MM-DD" />
@@ -897,6 +898,7 @@ export function FinanceScreen({ section }: { section: FinanceSection }) {
         <View style={styles.modal}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 10 }}>
             <Text style={styles.cardTitle}>{copy.addExpense}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <DropDown label={copy.category} value={expense.category} placeholder={copy.category} options={CATEGORIES.map((id) => ({ id, label: categoryLabel(id) }))} onChange={(category) => setExpense({ ...expense, category })} />
             <Field label={copy.amount} value={expense.amount} onChange={(amount) => setExpense({ ...expense, amount })} />
             <Field label={copy.date} value={expense.date} onChange={(date) => setExpense({ ...expense, date })} />
@@ -910,6 +912,7 @@ export function FinanceScreen({ section }: { section: FinanceSection }) {
         <View style={styles.modal}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 10 }}>
             <Text style={styles.cardTitle}>{copy.addSub}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <DropDown label={copy.kind} value={sub.kind} placeholder={copy.kind} options={KINDS.map((id) => ({ id, label: categoryLabel(id) }))} onChange={(kind) => setSub({ ...sub, kind })} />
             <Field label={copy.title} value={sub.title} onChange={(title) => setSub({ ...sub, title })} />
             <Field label={copy.party} value={sub.party} onChange={(party) => setSub({ ...sub, party })} />

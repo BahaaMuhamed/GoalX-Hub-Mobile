@@ -63,6 +63,10 @@ export async function listNotices(): Promise<NoticeCard[]> {
   return rows.map(mapNotice).filter((item): item is NoticeCard => item !== null);
 }
 
+export async function clearNotices(): Promise<void> {
+  await apiRequest('/notifications/me', { method: 'DELETE', auth: true });
+}
+
 export type NoticeBar = {
   ending: number;
   waiting: number;

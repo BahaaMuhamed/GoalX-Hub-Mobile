@@ -209,5 +209,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: ink.line, paddingVertical: 10 },
   cell: { width: 110, color: ink.text, fontSize: 12, paddingHorizontal: 6 },
   empty: { color: ink.muted, padding: 12 },
-  nested: { backgroundColor: '#101614', borderRadius: 10, padding: 8, marginBottom: 8 },
+  nested: { backgroundColor: '#182235', borderRadius: 10, padding: 8, marginBottom: 8 },
 });

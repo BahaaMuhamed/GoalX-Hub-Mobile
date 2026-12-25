@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocale } from '@/i18n/LocaleContext';
 
 export const ink = {
   bg: '#0d100f',
@@ -49,9 +50,10 @@ export function Field({
   placeholder?: string;
   secure?: boolean;
 }) {
+  const { rtl } = useLocale();
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={[styles.fieldLabel, rtl && styles.end]}>{label}</Text>
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -59,20 +61,21 @@ export function Field({
         placeholderTextColor={ink.muted}
         secureTextEntry={secure}
         autoCapitalize="none"
-        style={styles.input}
+        style={[styles.input, rtl && styles.end]}
       />
     </View>
   );
 }
 
 export function FilterInput({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
+  const { rtl } = useLocale();
   return (
     <TextInput
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
       placeholderTextColor={ink.muted}
-      style={styles.filter}
+      style={[styles.filter, rtl && styles.end]}
     />
   );
 }
@@ -83,54 +86,56 @@ export function HScroll({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   pink: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 14,
     backgroundColor: ink.pink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pinkText: { color: ink.white, fontWeight: '800', fontSize: 13 },
   white: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 10,
+    minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 14,
     backgroundColor: ink.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  whiteText: { color: '#111', fontWeight: '800', fontSize: 13 },
+  whiteText: { color: '#111111', fontWeight: '800', fontSize: 13 },
   ghost: {
-    minHeight: 34,
-    paddingHorizontal: 10,
-    borderRadius: 8,
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: ink.line,
+    backgroundColor: ink.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   ghostText: { color: ink.text, fontWeight: '700', fontSize: 12 },
   disabled: { opacity: 0.45 },
+  end: { textAlign: 'right' },
   field: { gap: 6 },
   fieldLabel: { color: ink.muted, fontSize: 12, fontWeight: '700' },
   input: {
-    minHeight: 44,
-    borderRadius: 10,
+    minHeight: 48,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: ink.line,
     backgroundColor: ink.input,
     color: ink.text,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
   },
   filter: {
     minWidth: 110,
-    minHeight: 36,
-    borderRadius: 8,
+    minHeight: 40,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: ink.line,
-    backgroundColor: ink.input,
+    backgroundColor: ink.card,
     color: ink.text,
-    paddingHorizontal: 8,
+    paddingHorizontal: 10,
     fontSize: 12,
   },
 });

@@ -32,7 +32,7 @@ import { useLocale } from '@/i18n/LocaleContext';
 
 const ISSUES: EvaluationIssue[] = ['ORGANIZATION', 'COMMUNICATION', 'SCHEDULE', 'OTHER'];
 const PINK = '#ff2d6a';
-const GOLD = '#f6c445';
+const GOLD = '#d4af37';
 
 export function SessionEvaluationScreen() {
   const params = useLocalSearchParams<{ sessionId?: string }>();
@@ -379,7 +379,7 @@ function initial(name: string): string {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#0c0e0d' },
+  screen: { flex: 1, backgroundColor: '#071018' },
   flex: { flex: 1 },
   content: { padding: 20, gap: 14, paddingBottom: 32 },
   back: {
@@ -389,16 +389,16 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1a1e1c',
+    backgroundColor: '#101827',
   },
   backEnd: { alignSelf: 'flex-end' },
   backIcon: { color: ink.text, fontSize: 22, fontWeight: '700', marginTop: -2 },
-  kicker: { color: '#8b958f', fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  title: { color: '#f7f8f7', fontSize: 28, fontWeight: '800' },
-  hint: { color: '#9aa39d', fontSize: 14, lineHeight: 22 },
+  kicker: { color: '#8e9bb0', fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  title: { color: '#f4f7fb', fontSize: 28, fontWeight: '800' },
+  hint: { color: '#8e9bb0', fontSize: 14, lineHeight: 22 },
   end: { textAlign: 'right' },
-  sessionLine: { color: '#c5cec8', fontSize: 13, fontWeight: '700' },
-  question: { color: '#f4f7f5', fontSize: 15, fontWeight: '800', marginTop: 4 },
+  sessionLine: { color: '#8e9bb0', fontSize: 13, fontWeight: '700' },
+  question: { color: '#f4f7fb', fontSize: 15, fontWeight: '800', marginTop: 4 },
   targets: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   reverse: { flexDirection: 'row-reverse' },
   card: {
@@ -407,8 +407,8 @@ const styles = StyleSheet.create({
     minHeight: 132,
     borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: '#2a312e',
-    backgroundColor: '#141816',
+    borderColor: '#26344a',
+    backgroundColor: '#101827',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 12,
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: '#232826',
+    backgroundColor: '#182235',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -428,13 +428,13 @@ const styles = StyleSheet.create({
   person: { width: 28, height: 28, alignItems: 'center', justifyContent: 'flex-end' },
   head: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#8d968f', marginBottom: 2 },
   shoulders: { width: 22, height: 10, borderTopLeftRadius: 11, borderTopRightRadius: 11, backgroundColor: '#8d968f' },
-  cardTitle: { color: '#f4f7f5', fontSize: 16, fontWeight: '800' },
-  cardSub: { color: '#8e9992', fontSize: 12 },
+  cardTitle: { color: '#f4f7fb', fontSize: 16, fontWeight: '800' },
+  cardSub: { color: '#8e9bb0', fontSize: 12 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 6 },
   star: { fontSize: 34, lineHeight: 40 },
   starCopy: { alignItems: 'center', gap: 2 },
   starWord: { color: GOLD, fontSize: 16, fontWeight: '800' },
-  starCount: { color: '#8e9992', fontSize: 12 },
+  starCount: { color: '#8e9bb0', fontSize: 12 },
   warning: { borderWidth: 1, borderColor: PINK, borderRadius: 14, padding: 12, backgroundColor: 'rgba(255,45,106,0.08)' },
   warningText: { color: '#ffd0dc', fontSize: 13, lineHeight: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -443,22 +443,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#3a4240',
+    borderColor: '#2a3548',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#171b19',
+    backgroundColor: '#101827',
   },
   chipOn: { backgroundColor: PINK, borderColor: PINK },
-  chipLabel: { color: '#d5ddd8', fontSize: 13, fontWeight: '700' },
+  chipLabel: { color: '#8e9bb0', fontSize: 13, fontWeight: '700' },
   chipLabelOn: { color: '#fff' },
   field: { gap: 8 },
-  fieldLabel: { color: '#d7dfda', fontSize: 13, fontWeight: '700' },
+  fieldLabel: { color: '#f4f7fb', fontSize: 13, fontWeight: '700' },
   input: {
     minHeight: 110,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#2e3633',
-    backgroundColor: '#101412',
+    borderColor: '#26344a',
+    backgroundColor: '#182235',
     color: ink.text,
     padding: 14,
     fontSize: 15,

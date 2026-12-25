@@ -29,11 +29,12 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "node scripts/sync-shared-assets.js && expo start",
-    "android": "node scripts/sync-shared-assets.js && expo run:android",
-    "ios": "node scripts/sync-shared-assets.js && expo run:ios",
-    "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "start": "node scripts/sync-shared-assets.js && node scripts/write-api-target.js && expo start",
+    "android": "node scripts/sync-shared-assets.js && node scripts/write-api-target.js && expo run:android",
+    "ios": "node scripts/sync-shared-assets.js && node scripts/write-api-target.js && expo run:ios",
+    "web": "node scripts/write-api-target.js && expo start --web",
+    "typecheck": "tsc --noEmit",
+    "lint": "expo lint"
   },
   "private": true
 }

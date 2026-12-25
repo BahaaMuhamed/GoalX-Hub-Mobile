@@ -531,7 +531,7 @@ function Choice({
 }) {
   return (
     <Pressable disabled={dimmed} onPress={onPress} style={[styles.choice, selected && styles.choiceOn, dimmed && styles.dimmed]}>
-      {icon === 'home' ? <HomeIcon color={selected ? colors.greenBright : '#d8f6c8'} /> : <PersonIcon color="#d4af37" />}
+      {icon === 'home' ? <HomeIcon color={selected ? colors.green : colors.muted} /> : <PersonIcon color="#d4af37" />}
       <Text style={[styles.choiceTitle, { textAlign: align }]}>{title}</Text>
       <Text style={[styles.choiceHint, { textAlign: align }]}>{hint}</Text>
       {note ? <Text style={[styles.note, { textAlign: align }]}>{note}</Text> : null}
@@ -611,14 +611,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   kicker: {
-    color: colors.gold,
+    color: colors.goldInk,
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 1.6,
     textTransform: 'uppercase',
   },
   title: {
-    color: colors.white,
+    color: colors.text,
     fontSize: 34,
     lineHeight: 40,
     fontWeight: '800',
@@ -637,7 +637,7 @@ const styles = StyleSheet.create({
     left: '8%',
     right: '8%',
     height: 2,
-    backgroundColor: 'rgba(255,255,255,0.12)',
+    backgroundColor: colors.line,
   },
   step: { flex: 1, alignItems: 'center', gap: 6 },
   num: {
@@ -645,8 +645,8 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 17,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: '#151918',
+    borderColor: '#2a3548',
+    backgroundColor: '#101827',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -654,9 +654,9 @@ const styles = StyleSheet.create({
   numText: { color: colors.muted, fontSize: 11, fontWeight: '800' },
   numTextOn: { color: '#04140c' },
   stepLabel: { color: colors.faint, fontSize: 10, fontWeight: '700', textTransform: 'uppercase', textAlign: 'center' },
-  stepLabelOn: { color: colors.white },
+  stepLabelOn: { color: colors.text },
   block: { gap: spacing.md },
-  question: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
+  question: { color: colors.goldInk, fontSize: 13, fontWeight: '800', letterSpacing: 0.6, textTransform: 'uppercase' },
   choice: {
     borderRadius: 18,
     borderWidth: 1,
@@ -667,12 +667,12 @@ const styles = StyleSheet.create({
   },
   choiceOn: {
     borderColor: colors.green,
-    backgroundColor: '#0d2418',
+    backgroundColor: '#14392c',
   },
   dimmed: { opacity: 0.45 },
-  choiceTitle: { color: colors.white, fontSize: 22, fontWeight: '800' },
+  choiceTitle: { color: colors.text, fontSize: 22, fontWeight: '800' },
   choiceHint: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  note: { color: colors.gold, fontSize: 13, fontWeight: '700' },
+  note: { color: colors.goldInk, fontSize: 13, fontWeight: '700' },
   label: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
@@ -686,7 +686,7 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: '#14392c', borderColor: colors.green },
   chipLabel: { color: colors.muted, fontSize: 14, fontWeight: '700' },
   chipLabelOn: { color: colors.greenBright },
-  link: { color: colors.gold, fontSize: 14, fontWeight: '700' },
+  link: { color: colors.goldInk, fontSize: 14, fontWeight: '700' },
   fieldError: { color: colors.danger, fontSize: 12 },
   muted: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   academy: {
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   academyText: { flex: 1, gap: 2 },
-  academyName: { color: colors.white, fontSize: 16, fontWeight: '800' },
+  academyName: { color: colors.text, fontSize: 16, fontWeight: '800' },
   mate: {
     borderRadius: 16,
     borderWidth: 1,
@@ -722,12 +722,12 @@ const styles = StyleSheet.create({
     minWidth: 108,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.7)',
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
   },
-  outlineLabel: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  outlineLabel: { color: colors.text, fontSize: 16, fontWeight: '700' },
   next: { flex: 1, borderRadius: 999 },
   icon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'flex-end' },
   roof: {
@@ -742,5 +742,5 @@ const styles = StyleSheet.create({
   house: { width: 18, height: 12, borderWidth: 1.6, borderTopWidth: 0, marginTop: -1 },
   head: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.6, marginBottom: 3 },
   shoulders: { width: 22, height: 10, borderTopLeftRadius: 11, borderTopRightRadius: 11, borderWidth: 1.6, borderBottomWidth: 0 },
-  reference: { color: colors.gold, fontSize: 14, fontWeight: '700' },
+  reference: { color: colors.goldInk, fontSize: 14, fontWeight: '700' },
 });

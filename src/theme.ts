@@ -9,9 +9,12 @@ export const colors = {
   green: '#19a967',
   greenBright: '#25c879',
   gold: '#d4af37',
+  goldInk: '#d4af37',
   danger: '#ff8b8b',
   dangerBg: '#3a1d24',
   white: '#ffffff',
+  ink: '#04140c',
+  tab: '#101827',
 };
 
 export const spacing = {
@@ -20,6 +23,18 @@ export const spacing = {
   md: 16,
   lg: 24,
   xl: 32,
+};
+
+export const radius = {
+  sm: 12,
+  md: 16,
+  lg: 22,
+  pill: 999,
+};
+
+export const shadows = {
+  card: '0 8px 24px rgba(0, 0, 0, 0.28)',
+  raised: '0 10px 28px rgba(0, 0, 0, 0.36)',
 };
 
 export function wash(hex: string, alpha = 0.18): string {

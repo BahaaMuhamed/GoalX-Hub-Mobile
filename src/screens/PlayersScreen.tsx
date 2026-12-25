@@ -50,6 +50,7 @@ export function PlayersScreen() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PlayerRecord | null>(null);
   const [form, setForm] = useState(blank);
+  const [formError, setFormError] = useState('');
   const [trainee, setTrainee] = useState<TraineeInfo | null>(null);
 
   const t = ar
@@ -147,6 +148,7 @@ export function PlayersScreen() {
   function openAdd() {
     setEditing(null);
     setForm({ ...blank, groupId });
+    setFormError('');
     setFormOpen(true);
   }
 
@@ -163,11 +165,18 @@ export function PlayersScreen() {
       groupId: player.groupId,
       active: player.active,
     });
+    setFormError('');
     setFormOpen(true);
   }
 
   async function save() {
+    if (busy) return;
+    if (!editing && (form.password.trim().length < 8 || !form.email.trim() || !form.fullName.trim() || !form.username.trim())) {
+      setFormError(ar ? 'الاسم واسم المستخدم والبريد وكلمة المرور مطلوبة' : 'Name, username, email, and password are required');
+      return;
+    }
     setBusy(true);
+    setFormError('');
     setNotice('');
     try {
       if (editing) {
@@ -180,10 +189,6 @@ export function PlayersScreen() {
           active: form.active,
         });
       } else {
-        if (form.password.trim().length < 8 || !form.email.trim() || !form.fullName.trim()) {
-          setNotice(ar ? 'الاسم والبريد وكلمة المرور مطلوبة' : 'Name, email, and password are required');
-          return;
-        }
         await createPlayer({
           fullName: form.fullName,
           username: form.username,
@@ -192,15 +197,17 @@ export function PlayersScreen() {
           phone: form.phone,
           dateOfBirth: form.dateOfBirth,
           organizationId: workspace.organizationId,
+          academyId: workspace.academies[0]?.id || '',
           groupId: form.groupId,
           teamId: branchId,
+          attendedSessions: 0,
         });
       }
       setFormOpen(false);
-      setNotice(t.saved);
       await load(branchId);
+      setNotice(t.saved);
     } catch (error) {
-      setNotice(errorMessage(error, 'Save failed'));
+      setFormError(errorMessage(error, 'Save failed'));
     } finally {
       setBusy(false);
     }
@@ -316,12 +323,13 @@ export function PlayersScreen() {
       </Pressable>
       <Modal visible={formOpen} animationType="slide" transparent onRequestClose={() => setFormOpen(false)}>
         <View style={styles.modal}>
-          <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }}>
+          <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
             <Text style={styles.cardTitle}>{editing ? t.edit : t.add}</Text>
+            {formError ? <Text style={styles.notice}>{formError}</Text> : null}
             {!editing ? (
               <>
                 <Field label={t.cols[0]} value={form.fullName} onChange={(value) => setForm({ ...form, fullName: value })} />
-                <Field label={ar ? 'اسم المستخدم' : 'Username'} value={form.username} onChange={(value) => setForm({ ...form, username: value })} />
+                <Field label={(ar ? 'اسم المستخدم' : 'Username') + ' *'} value={form.username} onChange={(value) => setForm({ ...form, username: value })} />
                 <Field label={ar ? 'البريد' : 'Email'} value={form.email} onChange={(value) => setForm({ ...form, email: value })} />
                 <Field label={ar ? 'كلمة المرور' : 'Password'} value={form.password} onChange={(value) => setForm({ ...form, password: value })} secure />
               </>
@@ -345,7 +353,7 @@ export function PlayersScreen() {
               <Pressable style={[styles.save, { backgroundColor: accent }]} disabled={busy} onPress={() => void save()}>
                 <Text style={[styles.fabLabel, { color: accentInk }]}>{t.save}</Text>
               </Pressable>
-              <WhiteButton label={t.cancel} onPress={() => setFormOpen(false)} />
+              <WhiteButton label={t.cancel} onPress={() => { setFormError(''); setFormOpen(false); }} />
             </View>
           </ScrollView>
         </View>
@@ -382,7 +390,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ink.bg },
   content: { padding: 16, gap: 12, paddingBottom: 120 },
   toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1c2420', alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#182235', alignItems: 'center', justifyContent: 'center' },
   iconLabel: { color: ink.text, fontSize: 22, fontWeight: '700', marginTop: -2 },
   crumb: { color: ink.muted, fontSize: 12, fontWeight: '700' },
   branchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -400,7 +408,7 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: ink.white, fontSize: 18, fontWeight: '800' },
   playerCopy: { flex: 1, gap: 2 },
-  playerName: { color: ink.white, fontSize: 16, fontWeight: '800' },
+  playerName: { color: ink.text, fontSize: 16, fontWeight: '800' },
   playerPhone: { color: ink.muted, fontSize: 13 },
   code: { color: ink.muted, fontSize: 12, fontWeight: '700' },
   fab: { position: 'absolute', right: 16, bottom: 78, minHeight: 48, paddingHorizontal: 18, borderRadius: 24, alignItems: 'center', justifyContent: 'center', elevation: 6, shadowOpacity: 0.5, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },

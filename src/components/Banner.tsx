@@ -18,7 +18,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.dangerBg,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#6b3038',
+    borderColor: '#6a3038',
     padding: spacing.md,
   },
   text: {

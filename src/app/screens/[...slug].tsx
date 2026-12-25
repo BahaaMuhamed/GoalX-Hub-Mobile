@@ -7,6 +7,7 @@ import { LeaderboardScreen } from '@/screens/LeaderboardScreen';
 import { MarketplaceScreen } from '@/screens/MarketplaceScreen';
 import { MethodologiesScreen } from '@/screens/MethodologiesScreen';
 import { PaymentMethodsScreen } from '@/screens/PaymentMethodsScreen';
+import { NewPlayersScreen } from '@/screens/NewPlayersScreen';
 import { PlayersScreen } from '@/screens/PlayersScreen';
 import { ScanAttendanceScreen } from '@/screens/ScanAttendanceScreen';
 import { StaffAttendanceScreen } from '@/screens/StaffAttendanceScreen';
@@ -24,6 +25,7 @@ export default function ScreenRoute() {
   if (path === 'users') return <UsersScreen />;
   if (path === 'payment-methods') return <PaymentMethodsScreen />;
   if (path === 'players') return <PlayersScreen />;
+  if (path === 'player-intakes') return <NewPlayersScreen />;
   if (path === 'training' || path === 'my-training') return <TrainingScreen />;
   if (path === 'session-evaluation') return <SessionEvaluationScreen />;
   if (path === 'evaluations') return <EvaluationsScreen />;

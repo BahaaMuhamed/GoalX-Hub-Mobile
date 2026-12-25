@@ -80,10 +80,14 @@ const CATALOG: { screen: AppScreen; show: (role: Role) => boolean }[] = [
   { screen: { path: 'my-teams', label: 'My Branches', group: 'main' }, show: (role) => role === 'COACH' },
   { screen: { path: 'players', label: 'Players', group: 'main' }, show: (role) => allows(role, 'players.view') },
   {
+    screen: { path: 'player-intakes', label: 'New players', group: 'main' },
+    show: (role) => role === 'ADMIN' || role === 'ORGANIZATION_ADMIN' || role === 'SUPER_ADMIN' || role === 'ADMINISTRATIVE',
+  },
+  {
     screen: { path: 'payment-methods', label: 'Payment methods', group: 'manage' },
     show: (role) => allows(role, 'players.create') || allows(role, 'academy.manage') || allows(role, 'finance.manage'),
   },
-  { screen: { path: 'training', label: 'Training', group: 'main' }, show: (role) => allows(role, 'training.view') },
+  { screen: { path: 'training', label: 'Training', group: 'main' }, show: (role) => role !== 'SUPER_ADMIN' && allows(role, 'training.view') },
   { screen: { path: 'training/methodologies', label: 'Methodologies', group: 'main' }, show: (role) => staffRoles.has(role) },
   { screen: { path: 'training/activity-types', label: 'Activity points', group: 'manage' }, show: (role) => role === 'SUPER_ADMIN' },
   { screen: { path: 'my-training', label: 'My training', group: 'main' }, show: (role) => role === 'PLAYER' },
@@ -97,10 +101,10 @@ const CATALOG: { screen: AppScreen; show: (role: Role) => boolean }[] = [
     show: (role) => role === 'PLAYER' || role === 'COACH' || role === 'ADMINISTRATIVE',
   },
   { screen: { path: 'ai-global', label: 'AI Global Agent', group: 'main' }, show: (role) => role === 'PLAYER' },
-  { screen: { path: 'leaderboard', label: 'Leaderboard', group: 'main' }, show: (role) => allows(role, 'leaderboard.view') },
+  { screen: { path: 'leaderboard', label: 'Leaderboard', group: 'main' }, show: (role) => role !== 'SUPER_ADMIN' && allows(role, 'leaderboard.view') },
   { screen: { path: 'groups', label: 'Branches & Groups', group: 'manage' }, show: (role) => allows(role, 'groups.view') && allows(role, 'groups.manage') },
   { screen: { path: 'groups', label: 'My Groups', group: 'manage' }, show: (role) => role === 'COACH' && allows(role, 'groups.view') },
-  { screen: { path: 'attendance', label: 'Attendance', group: 'manage' }, show: (role) => allows(role, 'attendance.view') },
+  { screen: { path: 'attendance', label: 'Attendance', group: 'manage' }, show: (role) => role !== 'SUPER_ADMIN' && allows(role, 'attendance.view') },
   {
     screen: { path: 'staff-attendance', label: 'Employee attendance', group: 'manage' },
     show: (role) => role === 'COACH' || role === 'ADMINISTRATIVE' || role === 'ADMIN' || role === 'ORGANIZATION_ADMIN' || role === 'SUPER_ADMIN',
@@ -168,6 +172,8 @@ export function endpointFor(screen: string, organizationId: string, role: Role):
       return '/groups?assignedToMe=true';
     case 'players':
       return withQuery('/players');
+    case 'player-intakes':
+      return withQuery('/player-intakes');
     case 'training':
       return withQuery('/training');
     case 'training/methodologies':

@@ -19,6 +19,7 @@ import {
   type PayPlan,
 } from '@/api/payments';
 import { useAuth } from '@/auth/AuthContext';
+import { AcademySubscriptionsScreen } from '@/screens/AcademySubscriptionsScreen';
 import { AppTabBar } from '@/components/AppTabBar';
 import { Field, HScroll, ink, PinkButton, WhiteButton } from '@/components/DirectoryChrome';
 import { DropDown } from '@/components/DropDown';
@@ -27,6 +28,12 @@ import { useLocale } from '@/i18n/LocaleContext';
 import { useWorkspace } from '@/workspace/WorkspaceContext';
 
 export function PaymentMethodsScreen() {
+  const { profile } = useAuth();
+  if ((profile?.role ?? '') === 'SUPER_ADMIN') return <AcademySubscriptionsScreen />;
+  return <PlayerPaymentMethodsScreen />;
+}
+
+function PlayerPaymentMethodsScreen() {
   const { lang, rtl } = useLocale();
   const ar = lang === 'ar';
   const { profile } = useAuth();
@@ -335,6 +342,7 @@ export function PaymentMethodsScreen() {
         <View style={styles.modal}>
           <View style={styles.sheet}>
             <Text style={styles.cardTitle}>{t.add}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <Field label={t.name} value={methodName} onChange={setMethodName} />
             <View style={styles.actions}>
               <PinkButton label={t.save} onPress={() => void saveMethod()} disabled={busy} />
@@ -347,6 +355,7 @@ export function PaymentMethodsScreen() {
         <View style={styles.modal}>
           <View style={styles.sheet}>
             <Text style={styles.cardTitle}>{t.addPlan}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <Field label={t.cols[0]} value={plan.name} onChange={(name) => setPlan({ ...plan, name })} />
             <Field label={t.cols[1]} value={plan.months} onChange={(months) => setPlan({ ...plan, months })} />
             <Field label={t.cols[2]} value={plan.sessions} onChange={(sessions) => setPlan({ ...plan, sessions })} />
@@ -362,6 +371,7 @@ export function PaymentMethodsScreen() {
         <View style={styles.modal}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }}>
             <Text style={styles.cardTitle}>{t.renew}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <DropDown label={t.player} value={renew.playerId} placeholder={t.player} options={playerOptions} onChange={(playerId) => setRenew({ ...renew, playerId })} />
             <DropDown label={t.plan} value={renew.planId} placeholder={t.plan} options={academyPlans.map((item) => ({ id: item.id, label: `${item.name} · ${item.amount} ${item.currency}` }))} onChange={(id) => setRenew({ ...renew, planId: id, paid: String(academyPlans.find((item) => item.id === id)?.amount ?? renew.paid) })} />
             <DropDown label={t.method} value={renew.methodId} placeholder={t.method} options={catalog.map((item) => ({ id: item.id, label: item.name }))} onChange={(methodId) => setRenew({ ...renew, methodId })} />
@@ -410,7 +420,7 @@ const styles = StyleSheet.create({
   planPrice: { width: 72 },
   planActions: { width: 64 },
   icons: { width: 150, flexDirection: 'row', gap: 6, paddingHorizontal: 6 },
-  mini: { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: ink.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1c2422' },
+  mini: { width: 30, height: 30, borderRadius: 8, borderWidth: 1, borderColor: ink.line, alignItems: 'center', justifyContent: 'center', backgroundColor: '#101827' },
   miniDanger: { borderColor: '#6b2438', backgroundColor: '#3a1d24' },
   miniText: { color: ink.text, fontSize: 14, fontWeight: '800' },
   empty: { color: ink.muted, padding: 12 },

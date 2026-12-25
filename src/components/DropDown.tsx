@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { ink } from '@/components/DirectoryChrome';
+import { useLocale } from '@/i18n/LocaleContext';
 
 export function DropDown({
   label,
@@ -18,19 +19,20 @@ export function DropDown({
   hideLabel?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const { rtl } = useLocale();
   const selected = options.find((item) => item.id === value);
 
   return (
     <View style={styles.wrap}>
-      {hideLabel ? null : <Text style={styles.label}>{label}</Text>}
-      <Pressable style={styles.box} onPress={() => setOpen(true)}>
-        <Text style={styles.value} numberOfLines={1}>{selected?.label || placeholder}</Text>
+      {hideLabel ? null : <Text style={[styles.label, rtl && styles.end]}>{label}</Text>}
+      <Pressable style={[styles.box, rtl && styles.reverse]} onPress={() => setOpen(true)}>
+        <Text style={[styles.value, rtl && styles.end]} numberOfLines={1}>{selected?.label || placeholder}</Text>
         <Text style={styles.chevron}>▾</Text>
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
           <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{label}</Text>
+            <Text style={[styles.sheetTitle, rtl && styles.end]}>{label}</Text>
             <ScrollView>
               <Pressable
                 style={styles.option}
@@ -39,7 +41,7 @@ export function DropDown({
                   setOpen(false);
                 }}
               >
-                <Text style={styles.optionText}>{placeholder}</Text>
+                <Text style={[styles.optionText, rtl && styles.end]}>{placeholder}</Text>
               </Pressable>
               {options.map((item) => (
                 <Pressable
@@ -50,7 +52,7 @@ export function DropDown({
                     setOpen(false);
                   }}
                 >
-                  <Text style={styles.optionText}>{item.label}</Text>
+                  <Text style={[styles.optionText, rtl && styles.end]}>{item.label}</Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -64,6 +66,8 @@ export function DropDown({
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
   label: { color: ink.muted, fontSize: 12, fontWeight: '700' },
+  end: { textAlign: 'right' },
+  reverse: { flexDirection: 'row-reverse' },
   box: {
     minHeight: 46,
     borderRadius: 12,
@@ -89,6 +93,6 @@ const styles = StyleSheet.create({
   },
   sheetTitle: { color: ink.text, fontSize: 16, fontWeight: '800' },
   option: { minHeight: 44, justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: ink.line, paddingHorizontal: 4 },
-  optionOn: { backgroundColor: '#2a1a22' },
+  optionOn: { backgroundColor: 'rgba(255,45,106,0.16)' },
   optionText: { color: ink.text, fontSize: 15 },
 });

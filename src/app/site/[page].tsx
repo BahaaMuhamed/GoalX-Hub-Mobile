@@ -103,8 +103,8 @@ export default function SitePage() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   page: { padding: spacing.lg, gap: spacing.md, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  back: { color: colors.gold, fontWeight: '700', fontSize: 15 },
-  kicker: { color: colors.gold, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
+  back: { color: colors.green, fontWeight: '700', fontSize: 15 },
+  kicker: { color: colors.goldInk, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
   title: { color: colors.text, fontSize: 32, fontWeight: '800' },
   hint: { color: colors.muted, fontSize: 16, lineHeight: 22 },
   endpoint: { color: colors.faint, fontSize: 12 },

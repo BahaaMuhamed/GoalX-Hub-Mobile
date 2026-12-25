@@ -1,9 +1,10 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { errorMessage } from '@/api/errors';
 import { loadLeaderboard, loadLeaderboardProfiles, type BoardEntry, type BoardProfile } from '@/api/training';
+import { useAuth } from '@/auth/AuthContext';
 import { AppTabBar } from '@/components/AppTabBar';
 import { ScreenBack } from '@/components/ScreenBack';
 import { useLocale } from '@/i18n/LocaleContext';
@@ -15,14 +16,16 @@ type Ranked = BoardEntry & {
   photoUrl: string | null;
 };
 
-const lime = '#d6ff3e';
+const lime = '#19a967';
 const ink = '#f4f7fb';
-const muted = '#8b93a7';
-const bg = '#070b12';
+const muted = '#8e9bb0';
+const bg = '#071018';
 
 export function LeaderboardScreen() {
   const { lang, rtl } = useLocale();
   const ar = lang === 'ar';
+  const { profile } = useAuth();
+  const role = profile?.role ?? '';
   const workspace = useWorkspace();
   const [rows, setRows] = useState<Ranked[]>([]);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -63,7 +66,13 @@ export function LeaderboardScreen() {
     }
   }, [t.player, workspace.organizationId]);
 
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    if (role === 'SUPER_ADMIN') {
+      router.replace('/screens/organizations' as Href);
+      return;
+    }
+    void load();
+  }, [load, role]));
 
   const first = rows[0];
   const second = rows[1];
@@ -204,7 +213,7 @@ const styles = StyleSheet.create({
   podium: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    backgroundColor: '#101c33',
+    backgroundColor: '#101827',
     borderRadius: 28,
     paddingHorizontal: 8,
     paddingTop: 22,
@@ -214,8 +223,8 @@ const styles = StyleSheet.create({
   podiumGap: { flex: 1 },
   place: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 22 },
   placeFirst: { paddingTop: 0 },
-  placeLabel: { color: '#9aa3b5', fontSize: 13, fontWeight: '700' },
-  ring: { borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#18243c' },
+  placeLabel: { color: '#8e9bb0', fontSize: 13, fontWeight: '700' },
+  ring: { borderWidth: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: '#182235' },
   placeName: { color: ink, fontSize: 14, fontWeight: '800', textAlign: 'center' },
   placeSub: { color: muted, fontSize: 11, textAlign: 'center' },
   placeXp: { color: lime, fontSize: 14, fontWeight: '800' },
@@ -225,7 +234,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#121826',
+    backgroundColor: '#101827',
     borderRadius: 18,
     paddingVertical: 12,
     paddingHorizontal: 12,
@@ -237,7 +246,7 @@ const styles = StyleSheet.create({
   badgeGoldText: { color: '#1c1604' },
   badgeGreen: { backgroundColor: '#3ccb6c' },
   badgeGreenText: { color: '#06210f' },
-  badgeDark: { backgroundColor: '#242b3a' },
+  badgeDark: { backgroundColor: '#182235' },
   badgeDarkText: { color: ink },
   grow: { flex: 1, gap: 2 },
   rowName: { color: ink, fontSize: 15, fontWeight: '800' },
@@ -247,12 +256,12 @@ const styles = StyleSheet.create({
     height: 28,
     paddingHorizontal: 8,
     borderRadius: 10,
-    backgroundColor: '#1c2433',
+    backgroundColor: '#182235',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  levelText: { color: '#d5dbe8', fontSize: 12, fontWeight: '800' },
+  levelText: { color: '#f4f7fb', fontSize: 12, fontWeight: '800' },
   xp: { color: lime, fontSize: 14, fontWeight: '800' },
-  fallback: { backgroundColor: '#24324c', alignItems: 'center', justifyContent: 'center' },
+  fallback: { backgroundColor: '#182848', alignItems: 'center', justifyContent: 'center' },
   initials: { color: ink, fontWeight: '800' },
 });

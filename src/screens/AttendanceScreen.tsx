@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -154,8 +154,12 @@ export function AttendanceScreen() {
   }, [academyId, ar, playerView, profile?.role, workspace.organizationId]);
 
   useFocusEffect(useCallback(() => {
+    if ((profile?.role ?? '') === 'SUPER_ADMIN') {
+      router.replace('/screens/organizations' as Href);
+      return;
+    }
     void load(teamId, false);
-  }, [load, teamId]));
+  }, [load, teamId, profile?.role]));
 
   function summary(): string {
     if (notices.ending === 1) return t.endingOne;
@@ -402,10 +406,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#1a201e',
+    backgroundColor: ink.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
+    borderColor: '#26344a',
     paddingVertical: 10,
     paddingHorizontal: 14,
   },
@@ -420,7 +424,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,45,106,0.55)',
   },
   bellIcon: { fontSize: 16 },
-  noticeText: { flex: 1, color: '#f4f7f6', fontSize: 15, fontWeight: '600' },
+  noticeText: { flex: 1, color: ink.text, fontSize: 15, fontWeight: '600' },
   badge: {
     minWidth: 22,
     height: 22,
@@ -447,7 +451,7 @@ const styles = StyleSheet.create({
     minHeight: 92,
   },
   statLabel: { color: ink.muted, fontSize: 11, fontWeight: '600' },
-  statValue: { color: ink.white, fontSize: 20, fontWeight: '800' },
+  statValue: { color: ink.text, fontSize: 20, fontWeight: '800' },
   panel: {
     backgroundColor: ink.card,
     borderRadius: 16,
@@ -457,7 +461,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   panelTitle: { color: ink.text, fontSize: 18, fontWeight: '800' },
-  head: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#1a2420', borderRadius: 8, paddingVertical: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#182235', borderRadius: 8, paddingVertical: 10 },
   headText: { color: ink.muted, fontSize: 12, fontWeight: '700', paddingHorizontal: 8 },
   line: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: ink.line },
   cell: { color: ink.text, fontSize: 13, paddingHorizontal: 8 },

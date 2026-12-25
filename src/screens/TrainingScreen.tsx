@@ -173,7 +173,13 @@ export function TrainingScreen() {
     }
   }, [branchId, workspace.academies, workspace.organizationId]);
 
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    if (role === 'SUPER_ADMIN') {
+      router.replace('/screens/organizations' as Href);
+      return;
+    }
+    void load();
+  }, [load, role]));
 
   async function openSession(id: string) {
     if (!canOpen) return;
@@ -422,6 +428,7 @@ export function TrainingScreen() {
         <View style={styles.modal}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }}>
             <Text style={styles.cardTitle}>{t.create}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <DropDown
               label={t.group}
               value={form.groupId}
@@ -516,7 +523,7 @@ function pillStyle(status: string, accent: string) {
   if (key === 'COMPLETED') return { backgroundColor: '#143024', color: '#3dd68c' };
   if (key === 'CANCELLED') return { backgroundColor: '#3a1d24', color: '#ffb4b4' };
   if (key === 'OPEN' || key === 'IN_PROGRESS') return { backgroundColor: wash(accent, 0.22), color: accent };
-  return { backgroundColor: '#1c2420', color: '#c5cec8' };
+  return { backgroundColor: '#182235', color: '#8e9bb0' };
 }
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -533,7 +540,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: ink.bg },
   content: { padding: 16, gap: 14, paddingBottom: 28 },
   toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1c2420', alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#182235', alignItems: 'center', justifyContent: 'center' },
   iconLabel: { color: ink.text, fontSize: 22, fontWeight: '700', marginTop: -2 },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   branchWrap: { flex: 1 },
@@ -547,10 +554,10 @@ const styles = StyleSheet.create({
   monthLabel: { color: ink.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
   session: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: ink.card, borderRadius: 16, borderWidth: 1, borderColor: ink.line, padding: 12 },
   dateBlock: { width: 46, alignItems: 'center' },
-  day: { color: ink.white, fontSize: 22, fontWeight: '800' },
+  day: { color: ink.text, fontSize: 22, fontWeight: '800' },
   monthShort: { color: ink.muted, fontSize: 11, fontWeight: '800' },
   sessionCopy: { flex: 1, gap: 2 },
-  time: { color: ink.white, fontSize: 16, fontWeight: '800' },
+  time: { color: ink.text, fontSize: 16, fontWeight: '800' },
   place: { color: ink.muted, fontSize: 13 },
   pill: { overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, fontSize: 12, fontWeight: '800' },
   sessionSide: { alignItems: 'flex-end', gap: 6 },
@@ -575,7 +582,7 @@ const styles = StyleSheet.create({
   qr: { width: 220, height: 220, alignSelf: 'center', backgroundColor: '#fff' },
   line: { color: ink.text, fontSize: 14, fontWeight: '700' },
   player: { borderBottomWidth: 1, borderBottomColor: ink.line, paddingVertical: 8 },
-  banner: { color: '#9ecbff', backgroundColor: '#172433', borderRadius: 12, padding: 12 },
+  banner: { color: '#2f6fed', backgroundColor: '#182848', borderRadius: 12, padding: 12 },
   done: { color: '#b7e7cc', backgroundColor: '#143024', borderRadius: 12, padding: 12 },
   modal: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: ink.card, borderTopLeftRadius: 18, borderTopRightRadius: 18, padding: 16, maxHeight: '88%' },

@@ -11,6 +11,15 @@ import { WorkspaceProvider } from '@/workspace/WorkspaceContext';
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 SplashScreen.setOptions({ duration: 700, fade: true });
 
+function RootChrome() {
+  return (
+    <>
+      <StatusBar style="light" />
+      <RootNavigator />
+    </>
+  );
+}
+
 function RootNavigator() {
   const { status } = useAuth();
   const signedIn = status === 'signedIn';
@@ -53,8 +62,7 @@ export default function RootLayout() {
       <LocaleProvider>
         <AuthProvider>
           <WorkspaceProvider>
-            <StatusBar style="light" />
-            <RootNavigator />
+            <RootChrome />
           </WorkspaceProvider>
         </AuthProvider>
       </LocaleProvider>

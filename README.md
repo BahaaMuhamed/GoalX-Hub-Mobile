@@ -29,6 +29,6 @@ The app calls:
 - `POST /api/v1/auth/refresh`
 - `POST /api/v1/auth/logout`
 
-The address is chosen automatically from the Metro host so a phone on the same network can reach the computer running Spring Boot. Set `EXPO_PUBLIC_API_BASE_URL` (see `.env.example`) when that guess is wrong. Android development builds allow HTTP so a local server works. Use HTTPS before a store release.
+The backend depends on the git branch. On `development`, the app uses the local Spring Boot API on port `8080` (Metro host, or `10.0.2.2` on the Android emulator). On `main`, the app uses `https://api.goalxhub.com/api/v1`. Start Metro with `npm start` after switching branches so the API target is refreshed. Set `EXPO_PUBLIC_API_BASE_URL` (see `.env.example`) only when a phone cannot reach the local API automatically. Android development builds allow HTTP so a local server works.
 
 Public registration currently returns a refusal from the API until an administrator enables it. The register screen shows that message.

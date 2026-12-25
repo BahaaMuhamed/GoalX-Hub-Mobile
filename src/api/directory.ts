@@ -185,9 +185,26 @@ function mapSession(value: unknown): TrainingSession | null {
   };
 }
 
+function unwrapRows(body: unknown): unknown[] {
+  if (Array.isArray(body)) return body;
+  const record = asRecord(body);
+  return Array.isArray(record?.content) ? record.content : [];
+}
+
 async function rows(path: string): Promise<unknown[]> {
-  const body = await apiRequest<unknown>(path, { auth: true });
-  return Array.isArray(body) ? body : [];
+  const join = path.includes('?') ? '&' : '?';
+  const first = await apiRequest<unknown>(`${path}${join}page=0&size=100`, { auth: true });
+  if (Array.isArray(first)) return first;
+  const record = asRecord(first);
+  const content = unwrapRows(first);
+  const totalPages = typeof record?.totalPages === 'number' ? record.totalPages : 1;
+  if (totalPages <= 1) return content;
+  const rest = await Promise.all(
+    Array.from({ length: totalPages - 1 }, (_, index) =>
+      apiRequest<unknown>(`${path}${join}page=${index + 1}&size=100`, { auth: true }),
+    ),
+  );
+  return content.concat(...rest.map(unwrapRows));
 }
 
 export async function listUsers(organizationId: string): Promise<StaffUser[]> {
@@ -335,21 +352,24 @@ export async function createPlayer(input: {
   phone: string;
   dateOfBirth: string;
   organizationId: string;
+  academyId: string;
   groupId: string;
   teamId: string;
+  attendedSessions?: number;
 }): Promise<void> {
   await apiRequest('/players/org', {
     method: 'POST',
     auth: true,
     body: {
-      username: input.username.trim() || null,
+      username: input.username.trim(),
       email: input.email.trim(),
       password: input.password,
       fullName: input.fullName.trim(),
       phone: input.phone.trim() || null,
       dateOfBirth: input.dateOfBirth || null,
+      attendedSessions: input.attendedSessions == null ? 0 : Number(input.attendedSessions),
       organizationId: input.organizationId || null,
-      academyId: input.organizationId || null,
+      academyId: input.academyId || null,
       groupId: input.groupId || null,
       teamId: input.teamId || null,
     },

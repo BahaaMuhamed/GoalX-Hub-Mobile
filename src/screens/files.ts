@@ -69,6 +69,18 @@ export async function shareBytes(name: string, bytes: ArrayBuffer, mimeType: str
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: name });
 }
 
+export async function pickPhoto(): Promise<{ uri: string; name: string; mimeType: string } | null> {
+  const DocumentPicker = await import('expo-document-picker');
+  const result = await DocumentPicker.getDocumentAsync({
+    copyToCacheDirectory: true,
+    multiple: false,
+    type: 'image/*',
+  });
+  if (result.canceled || !result.assets?.[0]) return null;
+  const asset = result.assets[0];
+  return { uri: asset.uri, name: asset.name, mimeType: asset.mimeType || 'image/jpeg' };
+}
+
 export async function pickSheet(): Promise<{ uri: string; name: string; mimeType: string } | null> {
   const DocumentPicker = await import('expo-document-picker');
   const result = await DocumentPicker.getDocumentAsync({

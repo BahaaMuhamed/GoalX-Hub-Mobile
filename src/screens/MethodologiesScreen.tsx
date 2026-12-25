@@ -202,6 +202,7 @@ export function MethodologiesScreen() {
         <View style={styles.modal}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ gap: 12 }}>
             <Text style={styles.cardTitle}>{t.create}</Text>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
             <Field label={t.cols[0]} value={form.name} onChange={(name) => setForm({ ...form, name })} />
             <Text style={styles.hint}>{t.cols[5]}</Text>
             <View style={styles.chips}>
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     borderColor: ink.line,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1c2422',
+    backgroundColor: '#101827',
   },
   miniDanger: { borderColor: '#6b2438', backgroundColor: '#3a1d24' },
   miniText: { color: ink.text, fontSize: 14, fontWeight: '800' },

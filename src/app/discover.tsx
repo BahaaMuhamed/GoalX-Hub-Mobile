@@ -27,7 +27,7 @@ export default function DiscoverScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#101413' },
+  screen: { flex: 1, backgroundColor: '#071018' },
   flex: { flex: 1 },
   page: { padding: 16, gap: 12, paddingBottom: 28 },
   kicker: { color: '#8e9bb0', fontSize: 13, fontWeight: '700' },
